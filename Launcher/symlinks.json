@@ -1,0 +1,14 @@
+{
+  "node_modules/.bin/cmake-js": "../cmake-js/bin/cmake-js",
+  "node_modules/.bin/esbuild": "../esbuild/bin/esbuild",
+  "node_modules/.bin/ipull": "../ipull/dist/cli/cli.js",
+  "node_modules/.bin/katex": "../katex/cli.js",
+  "node_modules/.bin/nanoid": "../nanoid/bin/nanoid.js",
+  "node_modules/.bin/nlc": "../node-llama-cpp/dist/cli/cli.js",
+  "node_modules/.bin/node-llama-cpp": "../node-llama-cpp/dist/cli/cli.js",
+  "node_modules/.bin/node-which": "../which/bin/which.js",
+  "node_modules/.bin/qrcode": "../qrcode/bin/qrcode",
+  "node_modules/.bin/rc": "../rc/cli.js",
+  "node_modules/.bin/semver": "../semver/bin/semver.js",
+  "node_modules/cross-spawn/node_modules/.bin/node-which": "../which/bin/node-which"
+}

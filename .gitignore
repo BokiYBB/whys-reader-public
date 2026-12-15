@@ -1,0 +1,18 @@
+# 依赖与本地产物
+node_modules/
+output/
+*.log
+
+# 归档、备份（仅本地保留）
+_archive_gpt/
+_archive_pdf_only/
+_backup_before_pdf_fix/
+
+# 超出 GitHub 单文件 100MB 限制的模型与缓存（可重新生成或在 Release 下载）
+site/ai/reader.gguf
+work/qwen.gguf
+work/wiki*.parquet
+work/rank/
+work/nli/
+work/wen.ttf
+work/refs-vec.npy

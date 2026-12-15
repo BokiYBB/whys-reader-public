@@ -1,0 +1,100 @@
+# 邦邦阅读器 v2（一九八〇阅读室 · 24 册 PDF 校订版）
+
+静态站点位于 `site/`，入口 `site/index.html`（`reader-7.html`、`reader-8.html`、`reader-9.html` 同内容）。
+阅读、检索、书房与离线缓存都在浏览器处理。
+
+## 底本来源与校验
+
+- 本书（PDF 重排底本）来自：**[woodywang/whybook-pdf](https://github.com/woodywang/whybook-pdf)**。
+  本地 PDF 实际取自其 fork **[BokiYBB/whybook-pdf](https://github.com/BokiYBB/whybook-pdf)** 的提交
+  `b3f138955e6be3f5e39ddcd47abbcd039bb02b0f`（`main`，2026-10-29；校验时 fork 与上游 `main` 一致）。
+- `data/` 中 24 册 PDF 与该提交的 24 个 PDF **逐字节一致（24/24，Git blob SHA-1 与字节数全匹配）**；
+  逐册校验表与权利说明见 [`PROVENANCE.md`](PROVENANCE.md)。
+- 原书《十万个为什么》（1980 正编 14 册 + 1992 续编 10 册）文字与插图版权归原权利人，重排仓库未声明开放许可。
+  项目所有者已决定在**无书面授权**的情况下公开全量 24 册并自担风险，详见 [`PUBLIC_SCOPE.md`](PUBLIC_SCOPE.md)；
+  该决定不构成授权，也不改变原权利人权利。
+
+## 内容来源与范围
+
+- **正文唯一来源**：`data/` 中 24 册 PDF（来自 `woodywang/whybook-pdf`，经 `BokiYBB/whybook-pdf` 提交 `b3f1389` 取得并逐字节校验）：
+  1980 年本正编 14 册 + 1992 年续编 10 册，共 **3007 篇、6830 页、约 235.2 万字**。
+- 每篇正文、插图、书页均直接由 PDF 抽取/渲染，**保留全文**：不再设置原文节选、受限目录或人工改写；
+  `site/books/{册名}.pdf` 与 `data/` 底本逐字节一致，`site/books/{v}.epub` 仅由 PDF 抽取的正文与插图生成。
+- 公式、分式、表格等 PDF 文本层无法完整还原处，程序不猜补正文，而是把相关页标记到 `proof`（书页对照），
+  页面可展开「核对第 N 页的原排版」或切换到「原页」核对。
+- 由 PDF 原文计算的派生内容：语义向量、检索索引、原句摘录、自动术语标签与相关推荐。
+
+## GitHub 仓库与下载
+
+- 本仓库为**公开仓库** `BokiYBB/whys-reader-public`，包含可运行的 24 册站点、底本 PDF、源码与验收脚本。
+- 仓库按“允许清单”从开发快照重新初始化后首次提交，**不包含**开发过程中的内部归档、网页快照、部署/实验脚本与历史提交；
+  原开发库 `BokiYBB/bangbang-reader-v2` 保持私有。
+- `site/ai/reader.gguf`（约 1.06GB）超过 GitHub 单文件 100MB 限制，**不入库**，作为 Release `v2.0.0` 的附件提供。
+  克隆后若要用「本机 AI 讲解」，下载并放回 `site/ai/reader.gguf` 即可：
+  - `gh release download v2.0.0 -R BokiYBB/whys-reader-public -p reader.gguf -O site/ai/reader.gguf`
+  - 或浏览器下载：<https://github.com/BokiYBB/whys-reader-public/releases/download/v2.0.0/reader.gguf>
+- 不纳入版本控制的本地/开发文件：`node_modules/`、`work/` 中的大缓存（`qwen.gguf`、`wiki*.parquet`、`rank/`、`nli/` 等）、
+  `_archive_gpt/`、`_archive_pdf_only/`、`_backup_before_pdf_fix/`、`output/`、`*.log`。站点资源、24 册底本 PDF、源码与验收脚本均已入库。
+
+## 恢复的旧版功能资料
+
+旧版 V9 的界面与附加资料功能均保留/恢复，与 PDF 正文分开展示（页面明确标为现代资料/附加资料）：
+
+- **现代解读**：资料卡（`data/legacy/cards.json`，171 张：原文对照、安全提醒、观点修正、数据更新、认识深化、研究进展）、
+  §「对读原句」、§「词条与原文对读」（`work/companion.json`，产生 983 篇对照）、§「延伸阅读」与「本册前沿」。
+- **概念**：`site/terms.json` 共 6322 个术语，其中 2887 个带旧版释义/维基源条目链接与相关表述，其余只列出现位置（不编造释义）。
+- **公式展示**：`src/app.js` 中的 KaTeX 公式表已恢复；`src/math-proof.json` 仅作旧稿留存，不参与正文生成。
+- **旧版元数据**：`data/legacy/book14.json`（原 14 册 1919 篇的标签、卡片、关联、主题、核查状态）、
+  `data/legacy/terms14.json`、`data/legacy/cards.json`；`data/editions.txt`、`updates.txt`、`science.txt`、
+  `evidence.txt`、`concepts.txt`、`book.txt`、`refs.json`、`evidence.json`、`science.json`、`sources.json` 已恢复。
+- 新增 10 册（续编）没有逐篇旧版卡片与对读，使用同科「本册前沿」研究进展卡；术语只标出现位置；
+  其余标签、推荐、原句摘录、书页对照由 24 册 PDF 机械计算。不伪造逐篇资料。
+- 旧版 GPT 抽取/改写稿（`selection.py`、`math-proof` 应用于正文、节选 PDF 等）不再进入正文构建；
+  旧脚本仍保存在 `_archive_gpt/`，不参与构建。
+
+## 目录
+
+| 路径 | 说明 |
+| --- | --- |
+| `data/` | 24 册原始 PDF、`meta.json`（24 册分篇书签：篇名、起始 PDF 页、标题 y 坐标）、恢复的编者资料文件、`legacy/` 旧版功能元数据 |
+| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块 |
+| `site/` | 站点产物：`vol/*.json`、`book.json`、`books.json`、`terms.json`、`cards.json`、`coverage.json`、`body-index.json`、`{0..23}/` 书页图、`plates/` 插图、`s/` 语义资源、`ai/` 本机模型、`books/` 下载版 |
+| `work/` | 中间缓存、`companion.json`（对读数据）、`check5.py`（结构/资源/导出校验）、`check_text.py`（逐行对照 PDF）、`test24.py`（Chromium 端到端验收）、`esbuild-win/` |
+| `_archive_gpt/` | 旧 GPT 生成资料与旧脚本归档（不参与构建，也不进入站点） |
+| `_archive_pdf_only/` | 上一轮“纯 PDF 无附加资料”版本的前端/脚本备份（仅供对照） |
+| `Launcher/` | Go 启动器源码与打包清单（仅本机提供 `site/assets.json` 所列文件与 `sw.js`） |
+
+`data/meta.json` 的 24 册顺序：0–13 为原 V9 的 14 册（保持旧 ID 与旧链接不变），14–23 为续编：
+数学2、物理3、化学3、天文2、气象2、地学2、动物3、植物3、医学3、医学4。
+
+## 构建
+
+依赖 Python 3（fitz/PyMuPDF、numpy、jieba、pypinyin、tokenizers、onnxruntime）与 Node（esbuild）。
+工作缓存 `work/model_quantized.onnx`、`work/tokenizer.json`、`work/vec.npy` 等由 `vectors.py`/`passages.py` 生成；
+段落向量以 `work/passage-lock.json` 校验同输入一致性。
+
+```bash
+bash src/build.sh
+```
+
+`build.sh` 依次运行 `extract.py`、`vectors.py`、`catalog.py`、`assemble.py`、`passages.py`、`pages.py`、
+`export.py pdf epub`、esbuild、`assets.py`、`check5.py`、`check_text.py`。首次或全量重建约 8–12 分钟，
+书页图 9813 张。只更新界面时可跳过数据步骤：重新打包 `src/app.js` 后运行 `python src/assets.py` 即可。
+`site/sw.js` 缓存名与 `src/app.js`、`src/offline.js` 一致（当前 `why1980-reader-20261215-r8`），资源版本参数 `?rev=9`。
+
+## 验收
+
+```bash
+python work/check5.py        # 结构、旧版功能数据、资源清单、PDF/EPUB
+python work/check_text.py    # 逐页核对 PDF 文本层正文行是否全部收录
+python -m http.server 18859 --bind 127.0.0.1 -d site
+python work/test24.py http://127.0.0.1:18859/   # Chromium 端到端：24 册、检索、现代解读、概念、地图、实验、书房、离线、笔记
+python work/test_scope.py http://127.0.0.1:18859/  # 内容包启动验收：空库、单篇、无附加资料、旧续读失效、去掉 0-21 回归
+# 或一并执行：bash src/verify.sh http://127.0.0.1:18859/
+```
+
+## 已知边界
+
+- PDF 文本层对数学分式、根号、矩阵等特殊字形存在缺字或线性乱序；正文不做猜测性补写，以 `proof` 书页图为准。
+- 现代资料卡、术语释义、主题延伸与对读资料是旧版附加内容，来源与年份见页面卡片；未逐篇专业审校，不能替代现行专业指引。
+- 中医/医学等历史表述保留原貌，页面会给出阅读提醒；不能作为诊疗依据。

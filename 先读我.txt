@@ -1,0 +1,18 @@
+邦邦阅读器 v2 · 十万个为什么 1980 阅读室（24 册 PDF 校订版）
+
+本目录以 24 册 PDF 为正文唯一来源（书本/重排底本来自：https://github.com/woodywang/whybook-pdf ；PDF 实际取自其 fork https://github.com/BokiYBB/whybook-pdf 提交 b3f1389，24/24 逐字节校验一致）：1980 年本正编 14 册 + 1992 年续编 10 册，
+共 3007 篇、6830 页，全文保留，不设原文节选或受限目录。
+正文、插图、书页与原始 PDF 均直接来自 PDF；导出 PDF 与底本逐字节一致，EPUB 由原文抽取生成。
+
+旧版 V9 的功能已恢复：现代解读（资料卡/安全提醒/观点修正/数据更新）、概念释义、
+对读原句与词条对读、延伸阅读/研究进展、KaTeX 公式展示、知识地图、实验室、检索、书房与离线管理。
+附加资料来自旧版 data/legacy 与 data 下的编者资料，页面标注为现代资料，与 1980 年原文分开显示。
+
+启动方式不变：
+- Windows Intel/AMD：双击 Start-windows-amd64.exe；Windows ARM：Start-windows-arm64.exe
+- 或直接运行：python -m http.server 18890 --bind 127.0.0.1 -d site
+  然后打开 http://127.0.0.1:18890/ （入口为 site/index.html）
+
+提醒：
+- 数学分式、公式等特殊字形无法从文本层还原处，请展开「核对第 N 页的原排版」或切换到「原页」对照书页。
+- 重新构建与自检见 README.md。
