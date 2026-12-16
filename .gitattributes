@@ -1,0 +1,4 @@
+# 保持 JSON/ONNX 输入与产物的字节原样，禁止 Windows 自动换行转换
+# tokenizer.json 等输入有 SHA-256 锁定（见 src/passages.py）；若被转成 CRLF 会导致从零构建失败
+*.json -text
+*.onnx -text
