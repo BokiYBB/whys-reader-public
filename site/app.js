@@ -694,14 +694,14 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
     `
     <p>\u5404\u518C\u5171\u7528\u6B63\u6587\u3002\u539F\u4E66\u9875\u3001PDF \u548C EPUB \u53EF\u5206\u522B\u4E0B\u8F7D\u3002\u8BF7\u5728\u5916\u51FA\u524D\u7528\u540C\u4E00\u6D4F\u89C8\u5668\u68C0\u67E5\u3002</p>
     <div class="warm hint">\u672C\u673A\u526F\u672C\u5728\u9000\u51FA\u767B\u5F55\u540E\u4ECD\u4F1A\u4FDD\u7559\u3002\u5171\u4EAB\u8BBE\u5907\u8BF7\u52FF\u4E0B\u8F7D\u3002iPhone \u53EF\u5148\u6DFB\u52A0\u5230\u4E3B\u5C4F\u5E55\uFF0C\u518D\u5728\u5E94\u7528\u5185\u4E0B\u8F7D\u3002</div>
-    <select id="pack" aria-label="\u9009\u62E9\u8D44\u6E90">${options}<option value="all">\u5168\u5957 ${books2.length} \u518C</option><option value="core">\u4EC5\u5168\u4E66\u6B63\u6587</option><option value="semantic">\u8BED\u4E49\u68C0\u7D22\u6A21\u578B</option><option value="ai">\u672C\u673A AI \u8BB2\u89E3</option></select>
+    <select id="pack" aria-label="\u9009\u62E9\u8D44\u6E90">${options}<option value="all">\u5168\u5957 ${books2.length} \u518C</option><option value="core">\u4EC5\u5168\u4E66\u6B63\u6587</option><option value="semantic">\u8BED\u4E49\u68C0\u7D22\u6A21\u578B</option></select>
     <div id="formats" class="flex"><label><input type="checkbox" value="pages" checked>\u539F\u4E66\u9875\u548C\u63D2\u56FE</label><label><input type="checkbox" value="pdf">PDF</label><label><input type="checkbox" value="epub">EPUB</label></div>
     <p id="usage" class="hint"></p>
     <div class="flex"><button class="main" id="install" disabled>\u4E0B\u8F7D\u6216\u8865\u9F50</button><button id="verify" disabled>\u6821\u9A8C\u5E76\u4FEE\u590D</button><button id="pause" disabled>\u6682\u505C</button></div>
     <progress id="pct" style="width:100%" value="0"></progress>
     <div role="status" id="storage" class="hint">\u6B63\u5728\u68C0\u67E5\u672C\u673A\u6587\u4EF6\u2026</div>
     <div id="inventory"></div>
-    <p class="hint">\u6821\u9A8C\u4F1A\u9010\u9879\u6838\u5BF9\u6587\u4EF6\u5E76\u91CD\u65B0\u4E0B\u8F7D\u635F\u574F\u9879\u3002\u5927\u578B\u8BB2\u89E3\u6A21\u578B\u4EC5\u68C0\u67E5\u6587\u4EF6\u957F\u5EA6\u3002</p>
+    <p class="hint">\u6821\u9A8C\u4F1A\u9010\u9879\u6838\u5BF9\u6587\u4EF6\u5E76\u91CD\u65B0\u4E0B\u8F7D\u635F\u574F\u9879\u3002</p>
     <div class="flex"><button id="removeOne" disabled>\u79FB\u9664\u6240\u9009\u8D44\u6E90</button><button id="erase" disabled>\u6E05\u9664\u5168\u90E8\u79BB\u7EBF\u8D44\u6E90</button></div>`
   );
   const pack = $2("pack"), formats = $2("formats"), stage = $2("storage"), progress = $2("pct"), usage = $2("usage"), inventory = $2("inventory");
@@ -731,6 +731,14 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
       return r.json();
     })
   );
+  const hasAI = Array.isArray(files.ai) && files.ai.includes("ai/reader.gguf");
+  if (hasAI) {
+    const aiOption = document.createElement("option");
+    aiOption.value = "ai";
+    aiOption.textContent = "\u672C\u673A AI \u8BB2\u89E3";
+    pack.appendChild(aiOption);
+    if (active?.pack === "ai") pack.value = "ai";
+  }
   const selected = () => inputs.filter((x) => x.checked).map((x) => x.value);
   function groups() {
     if (!volume2()) return pack.value === "core" ? [] : [pack.value];
@@ -823,7 +831,18 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
           failed.push(path);
           if (!present.has(u) || verify && !await valid(await cache.match(u), path, checks)) {
             const r = await fetch(u + "?pack=9", { cache: "no-store", redirect: "error" });
-            if (!await valid(r, path, checks)) throw Error("\u6587\u4EF6\u6821\u9A8C\u5931\u8D25\uFF0C\u8BF7\u8054\u7F51\u91CD\u8BD5\u3002" + path);
+            if (path === "ai/reader.gguf" && r.status === 404)
+              throw Error("\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\uFF08ai/reader.gguf\uFF09\uFF1A\u5B8C\u6574\u7248\u9700\u8981\u8BE5\u6587\u4EF6\u3002\u8BF7\u4E0B\u8F7D\u6A21\u578B\u5230 site/ai/reader.gguf\uFF0C\u5E76\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
+            if (!await valid(r, path, checks)) {
+              if (path === "ai/reader.gguf") {
+                const [size] = checks[path] || [];
+                const got = r.headers.get("content-length");
+                if (r.ok && !String(r.headers.get("content-type") || "").includes("html"))
+                  throw Error("\u6A21\u578B\u6587\u4EF6\u4E0D\u5B8C\u6574\u6216\u5DF2\u635F\u574F\uFF1Aai/reader.gguf \u5E94\u4E3A " + size + " \u5B57\u8282\uFF0C\u5B9E\u9645 " + (got ?? "\u672A\u77E5") + " \u5B57\u8282\u3002\u8BF7\u91CD\u65B0\u4E0B\u8F7D\u3002");
+                throw Error("\u6A21\u578B\u6587\u4EF6\u4E0D\u53EF\u7528\uFF08ai/reader.gguf\uFF09\uFF1A\u8BF7\u6C42\u8FD4\u56DE HTTP " + r.status + " \u6216\u975E\u6A21\u578B\u5185\u5BB9\u3002\u8BF7\u68C0\u67E5\u7F51\u7EDC/\u767B\u5F55\u5E76\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
+              }
+              throw Error("\u6587\u4EF6\u6821\u9A8C\u5931\u8D25\uFF0C\u8BF7\u8054\u7F51\u91CD\u8BD5\u3002" + path);
+            }
             await cache.put(u, r);
             downloaded++;
           }
@@ -835,8 +854,9 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
       const settled = await Promise.allSettled(Array.from({ length: 4 }, runner));
       const bad = settled.find((r) => r.status === "rejected");
       if (bad) {
-        job.message = "\u4E2D\u65AD\uFF0C\u5931\u8D25\u9879 " + failed.join("\u3001") + "\u3002\u8BF7\u91CD\u65B0\u6821\u9A8C\u5E76\u4FEE\u590D\u3002";
-        throw bad.reason;
+        job.message = bad.reason && bad.reason.message || "\u4E0B\u8F7D\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002";
+        toast2(job.message);
+        return;
       }
       job.message = job.stop ? "\u5DF2\u6682\u505C\uFF0C\u91CD\u65B0\u9009\u62E9\u76F8\u540C\u8D44\u6E90\u53EF\u7EE7\u7EED" : (verify ? "\u6821\u9A8C\u5B8C\u6210" : "\u4E0B\u8F7D\u5B8C\u6210") + "\uFF0C\u65B0\u5199\u5165 " + downloaded + " \u9879";
       finished = true;
@@ -924,6 +944,8 @@ var books;
 var terms;
 var cards;
 var coverage;
+var assets;
+var aiReady = false;
 var cur;
 var entry;
 var seq = 0;
@@ -1818,6 +1840,13 @@ function historyReset() {
   $3("chat").replaceChildren();
   $3("question").reset();
 }
+var checksPromise;
+async function modelSpec() {
+  checksPromise ?? (checksPromise = get("checks.json"));
+  const checks = await checksPromise;
+  const entry2 = checks && checks["ai/reader.gguf"];
+  return entry2 ? { size: entry2[0], sha256: entry2[1] || null } : null;
+}
 function ask(focus = null, selected = "") {
   var _a;
   const history2 = dialogues[_a = cur.id] ?? (dialogues[_a] = []);
@@ -1825,7 +1854,7 @@ function ask(focus = null, selected = "") {
     "\u95EE\u95EE\u8FD9\u672C\u4E66",
     '<p class="hint">\u4ECE\u4E66\u4E2D\u68C0\u7D22\u539F\u6587\u548C\u8D44\u6599\u5361\uFF0C\u6309\u76F8\u5173\u6027\u6458\u5F55\u3002\u8FFD\u95EE\u4F1A\u7ED3\u5408\u5F53\u524D\u7BC7\u76EE\u548C\u4E0A\u4E00\u95EE\uFF0C\u4EC5\u5728\u672C\u673A\u5904\u7406\u3002</p>' + (focus !== null ? '<div class="panel">' + esc(clip2(selected || corpus(entry)[focus], 180)) + "</div>" : "") + '<div id="chat">' + history2.map((x) => x.html).join("") + "</div>" + flex(
       [title(cur), ...cur.tags.slice(0, 2).map((t) => t + "\u662F\u4EC0\u4E48\uFF1F")].filter(Boolean).map((q) => btn("follow", q, q, "tag")).join("")
-    ) + '<form id="question"><input type="search" aria-label="\u95EE\u9898" required maxlength="120" placeholder="\u63A5\u7740\u95EE\uFF0C\u6216\u6362\u4E2A\u95EE\u9898"><button class="main">\u63D0\u95EE</button></form><label><input type="checkbox" id="deep">\u5F00\u542F\u8BED\u4E49\u68C0\u7D22\uFF08\u9996\u6B21\u7EA6 48 MB\uFF09</label><div class="warm"><label><input id="generate" type="checkbox"> \u672C\u673A AI \u8BB2\u89E3\uFF08\u5B9E\u9A8C\u529F\u80FD\uFF09</label><p class="hint">\u9996\u6B21\u7EA6 1.1 GB\uFF0C\u5EFA\u8BAE\u7535\u8111\u63A5\u901A Wi-Fi \u540E\u5F00\u542F\u3002\u751F\u6210\u8F83\u6162\uFF0C\u53EF\u80FD\u51FA\u9519\uFF0C\u8BF7\u5BF9\u7167\u4E0B\u65B9\u539F\u6587\u3002\u95EE\u9898\u4E0D\u79BB\u5F00\u8BBE\u5907\u3002</p><button id="cancelAI" type="button" hidden>\u505C\u6B62\u751F\u6210</button></div><button data-act="clearChat">\u6E05\u7A7A\u672C\u7BC7\u5BF9\u8BDD</button>'
+    ) + '<form id="question"><input type="search" aria-label="\u95EE\u9898" required maxlength="120" placeholder="\u63A5\u7740\u95EE\uFF0C\u6216\u6362\u4E2A\u95EE\u9898"><button class="main">\u63D0\u95EE</button></form><label><input type="checkbox" id="deep">\u5F00\u542F\u8BED\u4E49\u68C0\u7D22\uFF08\u9996\u6B21\u7EA6 48 MB\uFF09</label>' + (aiReady ? '<div class="warm"><label><input id="generate" type="checkbox"> \u672C\u673A AI \u8BB2\u89E3\uFF08\u5B9E\u9A8C\u529F\u80FD\uFF09</label><p class="hint">\u9996\u6B21\u7EA6 1.1 GB\uFF0C\u5EFA\u8BAE\u7535\u8111\u63A5\u901A Wi-Fi \u540E\u5F00\u542F\u3002\u751F\u6210\u8F83\u6162\uFF0C\u53EF\u80FD\u51FA\u9519\uFF0C\u8BF7\u5BF9\u7167\u4E0B\u65B9\u539F\u6587\u3002\u95EE\u9898\u4E0D\u79BB\u5F00\u8BBE\u5907\u3002</p><button id="cancelAI" type="button" hidden>\u505C\u6B62\u751F\u6210</button></div>' : "") + '<button data-act="clearChat">\u6E05\u7A7A\u672C\u7BC7\u5BF9\u8BDD</button>'
   );
   const fragment = focus === null ? "" : selected || corpus(entry)[focus];
   if (focus !== null) $3("question").elements[0].value = "\u8BF7\u89E3\u91CA\u8FD9\u6BB5\u8BDD";
@@ -1838,7 +1867,7 @@ function ask(focus = null, selected = "") {
     let termsQ = matchTerms(q);
     const exact = termsQ.find((w) => [w + "\u662F\u4EC0\u4E48", "\u4EC0\u4E48\u662F" + w].includes(compact(q)));
     let ans = "";
-    const generate = $3("generate").checked;
+    const generate = aiReady && $3("generate")?.checked;
     form.elements[1].disabled = true;
     form.elements[1].textContent = "\u67E5\u627E\u4E2D";
     try {
@@ -1961,7 +1990,7 @@ function ask(focus = null, selected = "") {
         $3("popup").addEventListener("close", () => abort.abort(), { once: true });
         try {
           const ai = await import("./ai/answer.js");
-          await ai.openModel();
+          await ai.openModel(await modelSpec());
           if (abort.signal.aborted) return;
           tip.textContent = "\u6B63\u5728\u672C\u673A\u63A8\u7406\uFF0C\u53EF\u80FD\u9700\u8981\u51E0\u5206\u949F\u2026";
           const show = (s) => {
@@ -1976,6 +2005,11 @@ function ask(focus = null, selected = "") {
           if (!abort.signal.aborted) {
             show(answer);
             history2[history2.length - 1].html = area.outerHTML;
+          }
+        } catch (e) {
+          if (!abort.signal.aborted) {
+            tip.textContent = "\u672C\u673A AI \u4E0D\u53EF\u7528\uFF1A" + (e && e.message ? e.message : e);
+            console.error(e);
           }
         } finally {
           stop.hidden = true;
@@ -2519,7 +2553,7 @@ async function act(name, val = "", el = null) {
 }
 async function init() {
   const loadedFiles = await Promise.all(
-    ["clips", "book", "books", "terms", "cards", "coverage"].map((name) => get(name + ".json"))
+    ["clips", "book", "books", "terms", "cards", "coverage", "assets"].map((name) => get(name + ".json"))
   );
   clips = loadedFiles[0] || {};
   book = Array.isArray(loadedFiles[1]) ? loadedFiles[1] : [];
@@ -2530,6 +2564,8 @@ async function init() {
     { terms: Object.keys(terms).length, compare: 0, progress: 0, authors: 0, plates: 0, links: 0, reviewed: "" },
     loadedFiles[5] || {}
   );
+  assets = loadedFiles[6] && typeof loadedFiles[6] === "object" && !Array.isArray(loadedFiles[6]) ? loadedFiles[6] : {};
+  aiReady = Array.isArray(assets.ai) && assets.ai.includes("ai/reader.gguf");
   book = book.filter((r) => r && r.id !== void 0);
   book.forEach((r, i) => {
     for (const key2 of ["tags", "cards", "related", "labs"])

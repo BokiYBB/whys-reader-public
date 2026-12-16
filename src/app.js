@@ -97,6 +97,8 @@ let clips,
   terms,
   cards,
   coverage,
+  assets,
+  aiReady = false,
   cur,
   entry,
   seq = 0,
@@ -1399,6 +1401,13 @@ function historyReset() {
   $('chat').replaceChildren()
   $('question').reset()
 }
+let checksPromise
+async function modelSpec() {
+  checksPromise ??= get('checks.json')
+  const checks = await checksPromise
+  const entry = checks && checks['ai/reader.gguf']
+  return entry ? { size: entry[0], sha256: entry[1] || null } : null
+}
 function ask(focus = null, selected = '') {
   const history = (dialogues[cur.id] ??= [])
   modal(
@@ -1416,7 +1425,11 @@ function ask(focus = null, selected = '') {
           .map((q) => btn('follow', q, q, 'tag'))
           .join(''),
       ) +
-      '<form id="question"><input type="search" aria-label="问题" required maxlength="120" placeholder="接着问，或换个问题"><button class="main">提问</button></form><label><input type="checkbox" id="deep">开启语义检索（首次约 48 MB）</label><div class="warm"><label><input id="generate" type="checkbox"> 本机 AI 讲解（实验功能）</label><p class="hint">首次约 1.1 GB，建议电脑接通 Wi-Fi 后开启。生成较慢，可能出错，请对照下方原文。问题不离开设备。</p><button id="cancelAI" type="button" hidden>停止生成</button></div><button data-act="clearChat">清空本篇对话</button>',
+      '<form id="question"><input type="search" aria-label="问题" required maxlength="120" placeholder="接着问，或换个问题"><button class="main">提问</button></form><label><input type="checkbox" id="deep">开启语义检索（首次约 48 MB）</label>' +
+      (aiReady
+        ? '<div class="warm"><label><input id="generate" type="checkbox"> 本机 AI 讲解（实验功能）</label><p class="hint">首次约 1.1 GB，建议电脑接通 Wi-Fi 后开启。生成较慢，可能出错，请对照下方原文。问题不离开设备。</p><button id="cancelAI" type="button" hidden>停止生成</button></div>'
+        : '') +
+      '<button data-act="clearChat">清空本篇对话</button>',
   )
   const fragment = focus === null ? '' : selected || corpus(entry)[focus]
   if (focus !== null) $('question').elements[0].value = '请解释这段话'
@@ -1431,7 +1444,7 @@ function ask(focus = null, selected = '') {
     let termsQ = matchTerms(q)
     const exact = termsQ.find((w) => [w + '是什么', '什么是' + w].includes(compact(q)))
     let ans = ''
-    const generate = $('generate').checked
+    const generate = aiReady && $('generate')?.checked
     form.elements[1].disabled = true
     form.elements[1].textContent = '查找中'
     try {
@@ -1629,7 +1642,7 @@ function ask(focus = null, selected = '') {
         $('popup').addEventListener('close', () => abort.abort(), { once: true })
         try {
           const ai = await import('./ai/answer.js')
-          await ai.openModel()
+          await ai.openModel(await modelSpec())
           if (abort.signal.aborted) return
           tip.textContent = '正在本机推理，可能需要几分钟…'
           const show = (s) => {
@@ -1644,6 +1657,11 @@ function ask(focus = null, selected = '') {
           if (!abort.signal.aborted) {
             show(answer)
             history[history.length - 1].html = area.outerHTML
+          }
+        } catch (e) {
+          if (!abort.signal.aborted) {
+            tip.textContent = '本机 AI 不可用：' + (e && e.message ? e.message : e)
+            console.error(e)
           }
         } finally {
           stop.hidden = true
@@ -2453,7 +2471,7 @@ async function act(name, val = '', el = null) {
 }
 async function init() {
   const loadedFiles = await Promise.all(
-    ['clips', 'book', 'books', 'terms', 'cards', 'coverage'].map((name) => get(name + '.json')),
+    ['clips', 'book', 'books', 'terms', 'cards', 'coverage', 'assets'].map((name) => get(name + '.json')),
   )
   clips = loadedFiles[0] || {}
   book = Array.isArray(loadedFiles[1]) ? loadedFiles[1] : []
@@ -2464,6 +2482,8 @@ async function init() {
     { terms: Object.keys(terms).length, compare: 0, progress: 0, authors: 0, plates: 0, links: 0, reviewed: '' },
     loadedFiles[5] || {},
   )
+  assets = loadedFiles[6] && typeof loadedFiles[6] === 'object' && !Array.isArray(loadedFiles[6]) ? loadedFiles[6] : {}
+  aiReady = Array.isArray(assets.ai) && assets.ai.includes('ai/reader.gguf')
   book = book.filter((r) => r && r.id !== undefined)
   book.forEach((r, i) => {
     for (const key of ['tags', 'cards', 'related', 'labs'])

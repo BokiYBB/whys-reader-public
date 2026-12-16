@@ -13,6 +13,8 @@
 - 或直接运行：python -m http.server 18890 --bind 127.0.0.1 -d site
   然后打开 http://127.0.0.1:18890/ （入口为 site/index.html）
 
+版本说明：默认基础版不显示本机 AI 入口；放置 site/ai/reader.gguf 后按 README 运行刷新步骤（python src/assets.py --edition ai、python src/manifest.py generate）并重启启动器，即为 AI 完整版。
+
 提醒：
 - 数学分式、公式等特殊字形无法从文本层还原处，请展开「核对第 N 页的原排版」或切换到「原页」对照书页。
 - 重新构建与自检见 README.md。

@@ -35,4 +35,6 @@
 - `src/`：抽取、向量、编目、装配、段落检索、渲染、导出、打包与资源清单脚本，以及前端模块与 `math-proof.json`。
 - `package.json`、`package-lock.json`：Node 依赖声明。
 
+可选 AI 模型 `site/ai/reader.gguf` 不属于 `work/` 构建输入：不放入时 `src/assets.py` 生成基础版资源清单（不含 `ai` 组）；放入后运行 `python src/assets.py --edition ai` 生成 AI 完整版清单（必需 `site/ai/` 下的 `answer.js`、`runtime.js`、`wllama.wasm`、`reader.gguf` 与两个许可文件），并同步更新 `Launcher/project.sha256` 与重启启动器。
+
 Python/Node 运行环境与模型从零准备流程另行说明（后续依赖文档）；本清单只界定随仓库跟踪的文件输入。

@@ -13,3 +13,7 @@ if grep -Eq '^(FAIL|ERROR)' "$log"; then exit 1; fi
 scope="output/playwright/accept_scope.log"
 python -u work/test_scope.py "$url" | tee "$scope"
 if grep -Eq '^(FAIL|ERROR)' "$scope"; then exit 1; fi
+
+ai="output/playwright/accept_ai.log"
+python -u work/test_ai.py "$url" | tee "$ai"
+if grep -Eq '^(FAIL|ERROR)' "$ai"; then exit 1; fi

@@ -25,14 +25,14 @@ export async function offline({ modal, books, cur, fmt, toast }) {
     `
     <p>各册共用正文。原书页、PDF 和 EPUB 可分别下载。请在外出前用同一浏览器检查。</p>
     <div class="warm hint">本机副本在退出登录后仍会保留。共享设备请勿下载。iPhone 可先添加到主屏幕，再在应用内下载。</div>
-    <select id="pack" aria-label="选择资源">${options}<option value="all">全套 ${books.length} 册</option><option value="core">仅全书正文</option><option value="semantic">语义检索模型</option><option value="ai">本机 AI 讲解</option></select>
+    <select id="pack" aria-label="选择资源">${options}<option value="all">全套 ${books.length} 册</option><option value="core">仅全书正文</option><option value="semantic">语义检索模型</option></select>
     <div id="formats" class="flex"><label><input type="checkbox" value="pages" checked>原书页和插图</label><label><input type="checkbox" value="pdf">PDF</label><label><input type="checkbox" value="epub">EPUB</label></div>
     <p id="usage" class="hint"></p>
     <div class="flex"><button class="main" id="install" disabled>下载或补齐</button><button id="verify" disabled>校验并修复</button><button id="pause" disabled>暂停</button></div>
     <progress id="pct" style="width:100%" value="0"></progress>
     <div role="status" id="storage" class="hint">正在检查本机文件…</div>
     <div id="inventory"></div>
-    <p class="hint">校验会逐项核对文件并重新下载损坏项。大型讲解模型仅检查文件长度。</p>
+    <p class="hint">校验会逐项核对文件并重新下载损坏项。</p>
     <div class="flex"><button id="removeOne" disabled>移除所选资源</button><button id="erase" disabled>清除全部离线资源</button></div>`,
   )
   const pack = $('pack'),
@@ -67,6 +67,14 @@ export async function offline({ modal, books, cur, fmt, toast }) {
       return r.json()
     }),
   )
+  const hasAI = Array.isArray(files.ai) && files.ai.includes('ai/reader.gguf')
+  if (hasAI) {
+    const aiOption = document.createElement('option')
+    aiOption.value = 'ai'
+    aiOption.textContent = '本机 AI 讲解'
+    pack.appendChild(aiOption)
+    if (active?.pack === 'ai') pack.value = 'ai'
+  }
   const selected = () => inputs.filter((x) => x.checked).map((x) => x.value)
   function groups() {
     if (!volume()) return pack.value === 'core' ? [] : [pack.value]
@@ -174,7 +182,18 @@ export async function offline({ modal, books, cur, fmt, toast }) {
           failed.push(path)
           if (!present.has(u) || (verify && !(await valid(await cache.match(u), path, checks)))) {
             const r = await fetch(u + '?pack=9', { cache: 'no-store', redirect: 'error' })
-            if (!(await valid(r, path, checks))) throw Error('文件校验失败，请联网重试。' + path)
+            if (path === 'ai/reader.gguf' && r.status === 404)
+              throw Error('模型文件缺失（ai/reader.gguf）：完整版需要该文件。请下载模型到 site/ai/reader.gguf，并重新运行 python src/assets.py --edition ai 刷新清单。')
+            if (!(await valid(r, path, checks))) {
+              if (path === 'ai/reader.gguf') {
+                const [size] = checks[path] || []
+                const got = r.headers.get('content-length')
+                if (r.ok && !String(r.headers.get('content-type') || '').includes('html'))
+                  throw Error('模型文件不完整或已损坏：ai/reader.gguf 应为 ' + size + ' 字节，实际 ' + (got ?? '未知') + ' 字节。请重新下载。')
+                throw Error('模型文件不可用（ai/reader.gguf）：请求返回 HTTP ' + r.status + ' 或非模型内容。请检查网络/登录并重新运行 python src/assets.py --edition ai 刷新清单。')
+              }
+              throw Error('文件校验失败，请联网重试。' + path)
+            }
             await cache.put(u, r)
             downloaded++
           }
@@ -186,8 +205,9 @@ export async function offline({ modal, books, cur, fmt, toast }) {
       const settled = await Promise.allSettled(Array.from({ length: 4 }, runner))
       const bad = settled.find((r) => r.status === 'rejected')
       if (bad) {
-        job.message = '中断，失败项 ' + failed.join('、') + '。请重新校验并修复。'
-        throw bad.reason
+        job.message = (bad.reason && bad.reason.message) || '下载失败，请重试。'
+        toast(job.message)
+        return
       }
       job.message = job.stop
         ? '已暂停，重新选择相同资源可继续'

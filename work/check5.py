@@ -8,6 +8,43 @@ books = read('books.json'); rows = read('book.json'); terms = read('terms.json')
 assets = read('assets.json'); checks = read('checks.json'); sizes = read('sizes.json'); coverage = read('coverage.json')
 meta = json.loads(P('data/meta.json').read_text(encoding='utf-8'))
 
+AI_REQUIRED = {
+    'ai/answer.js', 'ai/LICENSE.txt', 'ai/QWEN-LICENSE.txt',
+    'ai/reader.gguf', 'ai/runtime.js', 'ai/wllama.wasm',
+}
+
+
+def fail(message):
+    print('check5 失败：' + message)
+    raise SystemExit(1)
+
+
+ai_edition = 'ai' in assets
+if ai_edition:
+    ai_paths = assets.get('ai')
+    if not isinstance(ai_paths, list) or AI_REQUIRED - set(ai_paths):
+        fail('assets.json 声明为 AI 完整版（含 ai 组），但 ai 组缺少必需文件：' +
+             '、'.join(sorted(AI_REQUIRED - set(ai_paths or []))))
+    missing_disk = [f for f in sorted(AI_REQUIRED) if not P('site', f).is_file()]
+    if missing_disk:
+        fail('AI 完整版清单要求以下文件存在，但缺失：' + '、'.join(missing_disk) +
+             '。请下载模型到 site/ai/reader.gguf 并运行 python src/assets.py --edition ai 刷新清单，或改用基础版清单（--edition base）。')
+    for f in sorted(AI_REQUIRED):
+        if f not in checks:
+            fail('checks.json 缺少 AI 完整版条目：' + f)
+        size, _digest = checks[f]
+        actual = P('site', f).stat().st_size
+        if actual != size:
+            fail('AI 完整版文件大小不符：%s 清单为 %d 字节，实际为 %d 字节（模型可能未下载完整或已损坏）。请重新下载并运行 python src/assets.py --edition ai 刷新清单。' % (f, size, actual))
+else:
+    leftover = []
+    if 'ai' in assets:
+        leftover.append('assets.json 含 ai 组')
+    leftover += ['checks.json:' + k for k in checks if k == 'ai' or k.startswith('ai/')][:3]
+    leftover += ['sizes.json:' + k for k in sizes if k == 'ai'][:3]
+    if leftover:
+        fail('基础版清单不应包含 AI 资源（' + '、'.join(leftover) + '）。请运行 python src/assets.py --edition base 重建基础版清单。')
+
 # 1) 24 册 / 3007 篇 / 全部全文，无节选、无受限目录
 assert len(books) == 24 and len(rows) == 3007 and len(meta) == 24
 assert [b[0] for b in books] == [m[0] for m in meta]
@@ -72,7 +109,9 @@ for v, (name, N, off, cnt) in enumerate(books):
             assert rows[rel[0]]['v'] >= 0
 
 # 4) 资源清单：所有文件真实存在、校验值一致、分组符合离线管理器约定
-assert set(files for files in assets) >= {'core', 'semantic', 'ai'}
+assert set(files for files in assets) >= ({'core', 'semantic'} | ({'ai'} if ai_edition else set()))
+if ai_edition:
+    assert AI_REQUIRED <= set(assets['ai'])
 allfiles = set()
 for k, paths in assets.items():
     assert isinstance(paths, list) and (k == 'core' or paths), k
@@ -134,4 +173,4 @@ for v in range(24):
                 t = z.read(name).decode('utf-8')
                 assert 'wikipedia' not in t and '维基百科' not in t, (v, name)
 
-print('check5 通过：24 册、3007 篇、正文与导出全部来自本地 PDF；现代资料/术语释义/主题延伸/对读/研究进展功能数据完整。')
+print('check5 通过（%s）：24 册、3007 篇、正文与导出全部来自本地 PDF；现代资料/术语释义/主题延伸/对读/研究进展功能数据完整。' % ('AI 完整版' if ai_edition else '基础版'))
