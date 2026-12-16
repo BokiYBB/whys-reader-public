@@ -1,6 +1,7 @@
 {
   "name": "bangbang-reader-v2",
-  "version": "2.0.0",
+  "version": "2.0.1",
+  "license": "MIT",
   "dependencies": {
     "@node-llama-cpp/linux-x64": "^3.22.3",
     "@wllama/wllama": "^2.3.7",

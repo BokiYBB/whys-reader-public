@@ -14,6 +14,12 @@
   项目所有者已决定在**无书面授权**的情况下公开全量 24 册并自担风险，详见 [`PUBLIC_SCOPE.md`](PUBLIC_SCOPE.md)；
   该决定不构成授权，也不改变原权利人权利。
 
+## 许可与权利边界
+
+- 本项目自行编写的代码与文档（`src/`、`Launcher/start.go`、构建与验收脚本、本文档等）采用 **MIT License**，见 [`LICENSE`](LICENSE)。
+- 原书文字/插图/书页图/PDF/EPUB、附加编者资料及第三方组件**不纳入 MIT**；权利归属、公开决策与第三方许可见 [`NOTICE.md`](NOTICE.md)、[`PROVENANCE.md`](PROVENANCE.md)、[`PUBLIC_SCOPE.md`](PUBLIC_SCOPE.md)。
+- 使用或再分发前请按各类资源的实际许可与权利状态确认；MIT 不表示已取得原书或第三方内容的授权。
+
 ## 内容来源与范围
 
 - **正文唯一来源**：`data/` 中 24 册 PDF（来自 `woodywang/whybook-pdf`，经 `BokiYBB/whybook-pdf` 提交 `b3f1389` 取得并逐字节校验）：
@@ -29,10 +35,10 @@
 - 本仓库为**公开仓库** `BokiYBB/whys-reader-public`，包含可运行的 24 册站点、底本 PDF、源码与验收脚本。
 - 仓库按“允许清单”从开发快照重新初始化后首次提交，**不包含**开发过程中的内部归档、网页快照、部署/实验脚本与历史提交；
   原开发库 `BokiYBB/bangbang-reader-v2` 保持私有。
-- `site/ai/reader.gguf`（约 1.06GB）超过 GitHub 单文件 100MB 限制，**不入库**，作为 Release `v2.0.0` 的附件提供。
+- `site/ai/reader.gguf`（约 1.06GB）超过 GitHub 单文件 100MB 限制，**不入库**，作为 Release `v2.0.1` 的附件提供。
   克隆后若要用「本机 AI 讲解」，下载并放回 `site/ai/reader.gguf` 即可：
-  - `gh release download v2.0.0 -R BokiYBB/whys-reader-public -p reader.gguf -O site/ai/reader.gguf`
-  - 或浏览器下载：<https://github.com/BokiYBB/whys-reader-public/releases/download/v2.0.0/reader.gguf>
+  - `gh release download v2.0.1 -R BokiYBB/whys-reader-public -p reader.gguf -O site/ai/reader.gguf`
+  - 或浏览器下载：<https://github.com/BokiYBB/whys-reader-public/releases/download/v2.0.1/reader.gguf>
 - 不纳入版本控制的本地/开发文件：`node_modules/`、`work/` 中的大缓存（`qwen.gguf`、`wiki*.parquet`、`rank/`、`nli/` 等）、
   `_archive_gpt/`、`_archive_pdf_only/`、`_backup_before_pdf_fix/`、`output/`、`*.log`。站点资源、24 册底本 PDF、源码与验收脚本均已入库。
 
