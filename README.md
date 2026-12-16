@@ -63,7 +63,7 @@
 | 路径 | 说明 |
 | --- | --- |
 | `data/` | 24 册原始 PDF、`meta.json`（24 册分篇书签：篇名、起始 PDF 页、标题 y 坐标）、恢复的编者资料文件、`legacy/` 旧版功能元数据 |
-| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块 |
+| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块；`manifest.py` 为总清单生成/校验工具（仅标准库） |
 | `site/` | 站点产物：`vol/*.json`、`book.json`、`books.json`、`terms.json`、`cards.json`、`coverage.json`、`body-index.json`、`{0..23}/` 书页图、`plates/` 插图、`s/` 语义资源、`ai/` 本机模型、`books/` 下载版 |
 | `work/` | 构建输入与验收工具（模型、分词器、对读数据、段落基准与验收脚本，详见 `BUILD_INPUTS.md`）；生成的中间缓存已忽略、不入库 |
 | `_archive_gpt/` | 旧 GPT 生成资料与旧脚本归档（不参与构建，也不进入站点） |
@@ -87,6 +87,17 @@ bash src/build.sh
 `export.py pdf epub`、esbuild、`assets.py`、`check5.py`、`check_text.py`。首次或全量重建约 8–12 分钟，
 书页图 9813 张。只更新界面时可跳过数据步骤：重新打包 `src/app.js` 后运行 `python src/assets.py` 即可。
 `site/sw.js` 缓存名与 `src/app.js`、`src/offline.js` 一致（当前 `why1980-reader-20261215-r8`），资源版本参数 `?rev=9`。
+
+## 完整性与校验
+
+`Launcher/project.sha256` 是仓库与发行包的总 SHA-256 清单：每行 `<sha256>  <相对路径>`，UTF-8、LF、按路径排序，不包含清单自身。清单按实际交付字节生成；二进制与第三方原件按字节保留，自有文本统一 LF。
+
+```bash
+python src/manifest.py            # 校验当前目录：缺项、摘要不符、未登记的多余文件都会失败
+python src/manifest.py generate   # 按当前实际字节重新生成 Launcher/project.sha256（打包/发版时）
+```
+
+在 Git 检出中按 `git ls-files` 的跟踪文件集合校验（忽略本地未入库缓存）；在解压后的发行包（无 `.git/`）中按目录全部文件校验，未登记的多余文件即失败。
 
 ## 验收
 

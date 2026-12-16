@@ -1,4 +1,41 @@
-# 保持 JSON/ONNX 输入与产物的字节原样，禁止 Windows 自动换行转换
-# tokenizer.json 等输入有 SHA-256 锁定（见 src/passages.py）；若被转成 CRLF 会导致从零构建失败
+# 换行策略（P1-03）：
+# - 自有可控文本统一以 LF 存储与检出（覆盖 Windows core.autocrlf=true），保证总清单在任意平台一致
+# - 第三方原件与二进制/压缩格式禁止换行转换，按字节保留
+* text=auto eol=lf
+
+# 二进制与压缩格式：按字节保留
+*.pdf -text
+*.epub -text
+*.png -text
+*.jpg -text
+*.jpeg -text
+*.webp -text
+*.gif -text
+*.ico -text
+*.woff2 -text
+*.woff -text
+*.ttf -text
+*.otf -text
+*.wasm -text
+*.onnx -text
+*.gguf -text
+*.exe -text
+*.zip -text
+Start-* -text
+
+# 第三方文本原件：不转换其换行/字节
+site/katex.min.js -text
+site/katex.min.css -text
+site/pinyin.js -text
+site/pinyin-license.txt -text
+site/OFL.txt -text
+site/credits.txt -text
+site/ai/LICENSE.txt -text
+site/ai/QWEN-LICENSE.txt -text
+site/ai/runtime.js -text
+data/OFL.txt -text
+Launcher/Go-LICENSE.txt -text
+
+# JSON/ONNX 输入与产物保持原字节（tokenizer.json 等 SHA-256 锁定，见 src/passages.py）
 *.json -text
 *.onnx -text
