@@ -54,9 +54,9 @@
 
 说明与过程记录：
 
-- 提交 `9f2907ed93f8f087b5a33b51640526d7c7a38c8f`（公开库，run `49860505581`）上 linux/amd64、linux/arm64、windows/amd64、windows/arm64、darwin/amd64 五个目标全部成功；`darwin/arm64` 在本次记录时仍排队等待 macOS arm64 runner。
+- 提交 `9f2907ed93f8f087b5a33b51640526d7c7a38c8f`（公开库，run `49860505581`）上 linux/amd64、linux/arm64、windows/amd64、windows/arm64、darwin/amd64 五个目标全部成功；`darwin/arm64` 在该次运行的 `macos-26` 队列等待 15 分钟仍未获调度，于 17:48:05 UTC 被 GitHub 取消（未运行任何步骤）。
 - `darwin/arm64` 的启动记录取自 run `49851147478` 的 job `153610461540`（提交 `39d7ab7`，runner `macos-latest`）：`BUILD Start-darwin-arm64 … sha256=78bb885e…`、`check: 1/1 与构建记录一致`、`SMOKE OK Start-darwin-arm64：启动、HTTP 200、未登记路径 404、终止退出均通过`（`returncode=-15`）。提交 `39d7ab7` 与当前最终提交的 `Launcher/start.go`、`Launcher/launcher-build.json` 及六个启动器字节完全相同；`39d7ab7` 之后对 `Launcher/build.py` 的唯一改动是 Windows 中文输出改为 UTF-8（不影响编译参数与产物），对 workflow 的改动仅是 macOS arm64 runner 标签。
-- 期间 macOS arm64 队列多次等待：`49851819015` 重跑在 `macos-latest` 等待 15 分钟未获调度被取消（17:09→17:24 UTC）；`macos-15`（run `49858924000`）排队未调度后取消；最终 workflow 使用 `macos-26` 标签。`darwin/arm64` 后续仍可用 `workflow_dispatch` 重跑以取得该提交自身的原生启动日志。
+- 期间 macOS arm64 队列多次等待：`49851819015` 重跑在 `macos-latest` 等待 15 分钟未获调度被取消（17:09→17:24 UTC）；`macos-15`（run `49858924000`）排队约 2 分钟未调度后取消；`macos-26`（run `49860505581` 的 arm64 job）排队 15 分钟于 17:48 UTC 被取消。最终 workflow 保留 `macos-26` 标签；`darwin/arm64` 后续可用 `workflow_dispatch` 重跑以取得该提交自身的原生启动日志。
 - 首次 CI（run `49851147478`，提交 `39d7ab7`）暴露出 Windows 上 Python 默认 cp1252 输出中文抛 `UnicodeEncodeError`，已由 `b46d120` 修复并在后续所有目标重跑通过。
 
 ## 重新验证方法
