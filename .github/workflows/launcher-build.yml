@@ -53,7 +53,7 @@ jobs:
             goarch: amd64
             file: Start-darwin-amd64
             py: python3
-          - runner: macos-15
+          - runner: macos-26
             goos: darwin
             goarch: arm64
             file: Start-darwin-arm64
