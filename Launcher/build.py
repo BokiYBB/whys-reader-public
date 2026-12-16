@@ -381,6 +381,13 @@ def cleanup_smoke_dir(root):
 
 
 def main(argv=None):
+    # Windows 重定向输出默认 cp1252，中文提示会抛 UnicodeEncodeError；统一改为 UTF-8。
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name, None)
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description="Go 启动器可复现构建、校验与启动冒烟（固定 Go %s）" % GO_VERSION)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
