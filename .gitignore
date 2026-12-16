@@ -15,4 +15,4 @@ work/wiki*.parquet
 work/rank/
 work/nli/
 work/wen.ttf
-work/refs-vec.npy
+work/*-vec.npy
