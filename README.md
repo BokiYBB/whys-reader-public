@@ -84,7 +84,7 @@ python src/manifest.py generate
 | `work/` | 构建输入与验收工具（模型、分词器、对读数据、段落基准与验收脚本，详见 `BUILD_INPUTS.md`）；生成的中间缓存已忽略、不入库 |
 | `_archive_gpt/` | 旧 GPT 生成资料与旧脚本归档（不参与构建，也不进入站点） |
 | `_archive_pdf_only/` | 上一轮“纯 PDF 无附加资料”版本的前端/脚本备份（仅供对照） |
-| `Launcher/` | Go 启动器源码与打包清单（仅本机提供 `site/assets.json` 所列文件与 `sw.js`） |
+| `Launcher/` | Go 启动器源码 `start.go`、可复现构建/校验/冒烟脚本 `build.py`、构建记录 `launcher-build.json` 与实测记录 `BUILD_RECORD.md`、打包清单（启动器仅本机提供 `site/assets.json` 所列文件与 `sw.js`） |
 
 `data/meta.json` 的 24 册顺序：0–13 为原 V9 的 14 册（保持旧 ID 与旧链接不变），14–23 为续编：
 数学2、物理3、化学3、天文2、气象2、地学2、动物3、植物3、医学3、医学4。
@@ -114,6 +114,18 @@ python src/manifest.py generate   # 按当前实际字节重新生成 Launcher/p
 ```
 
 在 Git 检出中按 `git ls-files` 的跟踪文件集合校验（忽略本地未入库缓存）；在解压后的发行包（无 `.git/`）中按目录全部文件校验，未登记的多余文件即失败。
+
+### Go 启动器复现构建（P1-06）
+
+`Launcher/` 下六个 `Start-*` 由 `Launcher/start.go` 用固定 **Go 1.24.4**、`CGO_ENABLED=0`、`-trimpath`、`-ldflags="-s -w"` 交叉编译；逐目标参数、字节数与 SHA-256 见 `Launcher/launcher-build.json`，来源与实测记录见 [`Launcher/BUILD_RECORD.md`](Launcher/BUILD_RECORD.md)。
+
+```bash
+python Launcher/build.py check                                   # 校验仓库内六个启动器与构建记录一致（无需 Go）
+python Launcher/build.py build --out <目录> --go <go1.24.4路径>   # 重建全部六个目标（可加 --target linux/amd64）
+python Launcher/build.py smoke --exe <可执行文件>                 # 临时目录启动、HTTP 访问、未登记路径 404、退出
+```
+
+修改 `Launcher/start.go` 或升级工具链后：先在 `build.py` 与 `launcher-build.json` 固定新版本，再运行 `python Launcher/build.py generate --go <go>` 重建六个目标并重写构建记录，随后 `python src/manifest.py generate` 更新总清单。六个启动器均为**未签名、未公证**，按分发目标另行处理。公开库的 `.github/workflows/launcher-build.yml` 在六个原生 GitHub 托管 runner 上从触发提交稀疏检出 `Launcher/`，用 Go 1.24.4 重建对应目标、比对记录并真实启动/访问/退出，日志与产物作为构建记录保留。
 
 ## 验收
 

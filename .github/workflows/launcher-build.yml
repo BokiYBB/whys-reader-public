@@ -1,0 +1,107 @@
+name: Launcher reproducible build
+
+# P1-06：六个原生 runner 从同一提交稀疏检出 Launcher/，用固定 Go 1.24.4 重建
+# 对应平台启动器，比对 Launcher/launcher-build.json 记录，并在本机真实启动、
+# 访问 127.0.0.1:18890/why1980/ 与未登记路径 404 后终止退出。
+on:
+  push:
+    paths:
+      - 'Launcher/start.go'
+      - 'Launcher/build.py'
+      - 'Launcher/launcher-build.json'
+      - '.github/workflows/launcher-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launcher-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  launcher:
+    name: ${{ matrix.goos }}/${{ matrix.goarch }} on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            goos: windows
+            goarch: amd64
+            file: Start-windows-amd64.exe
+            py: python
+          - runner: windows-11-arm
+            goos: windows
+            goarch: arm64
+            file: Start-windows-arm64.exe
+            py: python
+          - runner: ubuntu-latest
+            goos: linux
+            goarch: amd64
+            file: Start-linux-amd64
+            py: python3
+          - runner: ubuntu-24.04-arm
+            goos: linux
+            goarch: arm64
+            file: Start-linux-arm64
+            py: python3
+          - runner: macos-15-intel
+            goos: darwin
+            goarch: amd64
+            file: Start-darwin-amd64
+            py: python3
+          - runner: macos-latest
+            goos: darwin
+            goarch: arm64
+            file: Start-darwin-arm64
+            py: python3
+    env:
+      TARGET: ${{ matrix.goos }}/${{ matrix.goarch }}
+    steps:
+      - name: Fetch Launcher sources at triggering commit (sparse partial clone)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git sparse-checkout init
+          git sparse-checkout set Launcher
+          git fetch -q --depth=1 --filter=blob:none origin "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+          echo "checked out commit $(git rev-parse HEAD)"
+          ls -l Launcher/start.go Launcher/build.py Launcher/launcher-build.json
+
+      - name: Install Go 1.24.4
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.4'
+          check-latest: false
+          cache: false
+
+      - name: Show toolchain version
+        run: go version
+
+      - name: Build ${{ matrix.goos }}/${{ matrix.goarch }} with fixed flags
+        run: ${{ matrix.py }} Launcher/build.py build --out "${{ runner.temp }}/launcher-build" --target ${{ matrix.goos }}/${{ matrix.goarch }}
+
+      - name: Verify rebuilt bytes against committed record
+        run: ${{ matrix.py }} Launcher/build.py check --dir "${{ runner.temp }}/launcher-build" --target ${{ matrix.goos }}/${{ matrix.goarch }}
+
+      - name: Launch, check HTTP and stop
+        run: ${{ matrix.py }} Launcher/build.py smoke --exe "${{ runner.temp }}/launcher-build/${{ matrix.file }}" --log "${{ runner.temp }}/launcher-build/smoke.log"
+
+      - name: Upload build and smoke record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launcher-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: |
+            ${{ runner.temp }}/launcher-build/build-info.json
+            ${{ runner.temp }}/launcher-build/smoke.log
+            ${{ runner.temp }}/launcher-build/${{ matrix.file }}
+            Launcher/launcher-build.json
+          if-no-files-found: warn
+          retention-days: 90

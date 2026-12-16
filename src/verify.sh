@@ -7,6 +7,7 @@ url="${1:?请指定以斜杠结尾的已启动站点地址}"
 mkdir -p output/playwright
 python work/check5.py
 python work/check_text.py
+python Launcher/build.py check
 log="output/playwright/accept24.log"
 python -u work/test24.py "$url" | tee "$log"
 if grep -Eq '^(FAIL|ERROR)' "$log"; then exit 1; fi

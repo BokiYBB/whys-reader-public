@@ -15,6 +15,8 @@
 
 版本说明：默认基础版不显示本机 AI 入口；放置 site/ai/reader.gguf 后按 README 运行刷新步骤（python src/assets.py --edition ai、python src/manifest.py generate）并重启启动器，即为 AI 完整版。模型按清单中的 SHA-256 摘要校验，长度正确但内容不同的副本会被拒绝；离线缓存中的损坏模型可在离线管理里校验修复或重新下载。
 
+启动器来源：六个 Start-* 由 Launcher/start.go 用固定 Go 1.24.4 可复现构建（未签名/未公证），逐目标摘要与启动实测记录见 Launcher/launcher-build.json 与 Launcher/BUILD_RECORD.md；可用 python Launcher/build.py check 校验。
+
 提醒：
 - 数学分式、公式等特殊字形无法从文本层还原处，请展开「核对第 N 页的原排版」或切换到「原页」对照书页。
 - 重新构建与自检见 README.md。
