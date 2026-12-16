@@ -1,0 +1,38 @@
+# 构建输入清单（BUILD_INPUTS）
+
+记录时间：2026-12-16
+
+本清单列出 `src/build.sh` 与验收脚本实际读取的 `work/` 文件。除这些文件外，`work/` 下的中间结果均由脚本生成，已在 `.gitignore` 中忽略，不进入版本控制；`__pycache__/`、`*.pyc`、`*.pid`、`*.run`、`*.final`、`*.live8` 等缓存与临时产物同样不入库。
+
+## `work/` 下的必需输入
+
+- `work/model_quantized.onnx`（24,010,842 字节，SHA-256 `15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc`）
+  BGE-small-zh-v1.5 的 ONNX 量化权重（BAAI / Xenova，MIT，见 `site/credits.txt`）。`src/vectors.py` 与 `src/passages.py` 读取；`src/passages.py` 在生成段落向量前强制比对摘要。
+- `work/tokenizer.json`（439,125 字节，SHA-256 `48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26`）
+  与上述模型配套的分词器。`src/vectors.py`、`src/assemble.py` 读取；`src/passages.py` 强制比对摘要。
+- `work/companion.json`（279,142 字节，SHA-256 `404546ecc6e3ec52eadf5c6240d74df0dba9769f6a248752f807a02a1d7adcf5`）
+  旧版编者资料中的对读原句数据（附加资料，不改变 PDF 正文）。`src/catalog.py` 读取；权利边界见 `NOTICE.md`。
+- `work/passage-lock.json`（155 字节，SHA-256 `7d1c27472e88c444e6d4863c12db5fe422e731d5a4d1759a020265d1f1ecf3c3`）
+  段落向量的输入/输出摘要基准，`src/passages.py` 读取并据此校验同输入产生同向量；缺失时会被重新生成，从而失去比对基准。
+
+## 验收脚本与构建工具
+
+- `work/check5.py`：结构、旧版功能数据、资源清单、PDF/EPUB 校验。
+- `work/check_text.py`：逐页对照 PDF 文本层正文覆盖情况。
+- `work/test24.py`：Chromium 端到端验收（需另行准备 Playwright 与浏览器）。
+- `work/test_scope.py`：内容包启动验收（空库、单篇、无附加资料、旧续读失效回归）。
+- `work/esbuild-win/package.json`、`work/esbuild-win/package-lock.json`：锁定前端打包工具 esbuild 0.28.2。`src/build.sh` 优先使用 `work/esbuild-win/node_modules/.bin/esbuild`，否则使用根目录 `node_modules/.bin/esbuild`。
+
+## 由构建生成、不入库的 `work/` 中间结果
+
+`src/extract.py`、`src/vectors.py`、`src/catalog.py` 会依次生成 `work/articles.json`、`work/vec.npy`、`work/title.npy`、`work/summary.json`、`work/full.json`、`work/compare_count.json` 等文件（以及旧研究流程遗留的 `work/sentences.json` 等）。它们可由 `data/` 中的 24 册 PDF 与上述输入重新生成；仓库不跟踪这些文件。
+
+站点产物（`site/` 下的 JSON、图像、PDF/EPUB 等）由构建写入并作为分发内容单独跟踪；构建输入不包含私有工作目录中的任何其它缓存。
+
+## `work/` 之外的构建输入
+
+- `data/`：24 册底本 PDF、`meta.json`、`legacy/` 旧版功能资料。
+- `src/`：抽取、向量、编目、装配、段落检索、渲染、导出、打包与资源清单脚本，以及前端模块与 `math-proof.json`。
+- `package.json`、`package-lock.json`：Node 依赖声明。
+
+Python/Node 运行环境与模型从零准备流程另行说明（后续依赖文档）；本清单只界定随仓库跟踪的文件输入。

@@ -65,7 +65,7 @@
 | `data/` | 24 册原始 PDF、`meta.json`（24 册分篇书签：篇名、起始 PDF 页、标题 y 坐标）、恢复的编者资料文件、`legacy/` 旧版功能元数据 |
 | `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块 |
 | `site/` | 站点产物：`vol/*.json`、`book.json`、`books.json`、`terms.json`、`cards.json`、`coverage.json`、`body-index.json`、`{0..23}/` 书页图、`plates/` 插图、`s/` 语义资源、`ai/` 本机模型、`books/` 下载版 |
-| `work/` | 中间缓存、`companion.json`（对读数据）、`check5.py`（结构/资源/导出校验）、`check_text.py`（逐行对照 PDF）、`test24.py`（Chromium 端到端验收）、`esbuild-win/` |
+| `work/` | 构建输入与验收工具（模型、分词器、对读数据、段落基准与验收脚本，详见 `BUILD_INPUTS.md`）；生成的中间缓存已忽略、不入库 |
 | `_archive_gpt/` | 旧 GPT 生成资料与旧脚本归档（不参与构建，也不进入站点） |
 | `_archive_pdf_only/` | 上一轮“纯 PDF 无附加资料”版本的前端/脚本备份（仅供对照） |
 | `Launcher/` | Go 启动器源码与打包清单（仅本机提供 `site/assets.json` 所列文件与 `sw.js`） |
@@ -76,7 +76,7 @@
 ## 构建
 
 依赖 Python 3（fitz/PyMuPDF、numpy、jieba、pypinyin、tokenizers、onnxruntime）与 Node（esbuild）。
-工作缓存 `work/model_quantized.onnx`、`work/tokenizer.json`、`work/vec.npy` 等由 `vectors.py`/`passages.py` 生成；
+构建输入（模型、分词器、对读数据、段落基准、验收脚本）见 [`BUILD_INPUTS.md`](BUILD_INPUTS.md)；`work/articles.json`、`work/full.json`、`work/vec.npy`、`work/title.npy` 等由脚本生成，已在 `.gitignore` 中忽略，不入库。
 段落向量以 `work/passage-lock.json` 校验同输入一致性。
 
 ```bash
