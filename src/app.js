@@ -1406,7 +1406,9 @@ async function modelSpec() {
   checksPromise ??= get('checks.json')
   const checks = await checksPromise
   const entry = checks && checks['ai/reader.gguf']
-  return entry ? { size: entry[0], sha256: entry[1] || null } : null
+  if (!Array.isArray(entry) || !Number.isSafeInteger(entry[0]) || typeof entry[1] !== 'string' || !/^[0-9a-f]{64}$/.test(entry[1]))
+    throw Error('校验清单缺少 ai/reader.gguf 的可信 SHA-256 摘要，无法确认模型完整性。请重新运行 python src/assets.py --edition ai 刷新清单。')
+  return { size: entry[0], sha256: entry[1] }
 }
 function ask(focus = null, selected = '') {
   const history = (dialogues[cur.id] ??= [])
@@ -1642,7 +1644,12 @@ function ask(focus = null, selected = '') {
         $('popup').addEventListener('close', () => abort.abort(), { once: true })
         try {
           const ai = await import('./ai/answer.js')
-          await ai.openModel(await modelSpec())
+          await ai.openModel(await modelSpec(), {
+            signal: abort.signal,
+            onProgress: (n, total) => {
+              if (!abort.signal.aborted) tip.textContent = '正在校验模型完整性… ' + Math.floor((n * 100) / total) + '%'
+            },
+          })
           if (abort.signal.aborted) return
           tip.textContent = '正在本机推理，可能需要几分钟…'
           const show = (s) => {

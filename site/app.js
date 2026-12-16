@@ -670,22 +670,354 @@ function pan(svg) {
   document.getElementById("zout").onclick = () => zoom2(1.25);
 }
 
+// site/ai/integrity.js
+var CHUNK_BYTES = 4 * 1024 * 1024;
+var NATIVE_LIMIT = 8 * 1024 * 1024;
+var HEX64 = /^[0-9a-f]{64}$/;
+var K = new Int32Array([
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+]);
+function createSha256() {
+  const H = new Int32Array([
+    1779033703,
+    3144134277,
+    1013904242,
+    2773480762,
+    1359893119,
+    2600822924,
+    528734635,
+    1541459225
+  ]);
+  const w = new Int32Array(64);
+  const buffer = new Uint8Array(64);
+  let buffered = 0;
+  let total = 0;
+  function block(bytes, offset) {
+    for (let i = 0; i < 16; i++, offset += 4)
+      w[i] = bytes[offset] << 24 | bytes[offset + 1] << 16 | bytes[offset + 2] << 8 | bytes[offset + 3];
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15], y = w[i - 2];
+      const s0 = (x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3;
+      const s1 = (y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10;
+      w[i] = w[i - 16] + s0 + w[i - 7] + s1 | 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = (e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7);
+      const ch = e & f ^ ~e & g;
+      const t1 = h + S1 + ch + K[i] + w[i] | 0;
+      const S0 = (a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10);
+      const maj = a & b ^ a & c ^ b & c;
+      const t2 = S0 + maj | 0;
+      h = g;
+      g = f;
+      f = e;
+      e = d + t1 | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = t1 + t2 | 0;
+    }
+    H[0] = H[0] + a | 0;
+    H[1] = H[1] + b | 0;
+    H[2] = H[2] + c | 0;
+    H[3] = H[3] + d | 0;
+    H[4] = H[4] + e | 0;
+    H[5] = H[5] + f | 0;
+    H[6] = H[6] + g | 0;
+    H[7] = H[7] + h | 0;
+  }
+  return {
+    update(chunk) {
+      let pos = 0;
+      const len = chunk.length;
+      total += len;
+      if (buffered) {
+        const take = Math.min(64 - buffered, len);
+        buffer.set(chunk.subarray(0, take), buffered);
+        buffered += take;
+        pos += take;
+        if (buffered === 64) {
+          block(buffer, 0);
+          buffered = 0;
+        }
+      }
+      while (pos + 64 <= len) {
+        block(chunk, pos);
+        pos += 64;
+      }
+      if (pos < len) {
+        buffer.set(chunk.subarray(pos), 0);
+        buffered = len - pos;
+      }
+    },
+    hex() {
+      const hi = Math.floor(total / 536870912);
+      const lo = total % 536870912 * 8 >>> 0;
+      const tail = new Uint8Array(buffered < 56 ? 64 : 128);
+      tail.set(buffer.subarray(0, buffered));
+      tail[buffered] = 128;
+      const view2 = new DataView(tail.buffer);
+      view2.setUint32(tail.length - 8, hi >>> 0, false);
+      view2.setUint32(tail.length - 4, lo, false);
+      block(tail, 0);
+      if (tail.length === 128) block(tail, 64);
+      let out = "";
+      for (let i = 0; i < 8; i++) out += (H[i] >>> 0).toString(16).padStart(8, "0");
+      return out;
+    }
+  };
+}
+function hasTrustedDigest(spec) {
+  return !!spec && Number.isSafeInteger(spec.size) && spec.size >= 0 && typeof spec.sha256 === "string" && HEX64.test(spec.sha256);
+}
+function abortError() {
+  const e = new Error("\u5DF2\u53D6\u6D88");
+  e.name = "AbortError";
+  return e;
+}
+var nextTick = () => new Promise((resolve) => setTimeout(resolve, 0));
+async function sha256Blob(blob, options = {}) {
+  const { signal, onProgress, chunkSize = CHUNK_BYTES } = options;
+  if (!blob || typeof blob.size !== "number") throw new TypeError("\u7F3A\u5C11\u53EF\u6821\u9A8C\u7684\u6587\u4EF6\u6570\u636E");
+  if (signal?.aborted) throw abortError();
+  if (blob.size <= NATIVE_LIMIT && globalThis.crypto?.subtle) {
+    const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+    if (signal?.aborted) throw abortError();
+    onProgress?.(blob.size, blob.size);
+    return Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, "0")).join("");
+  }
+  const hash = createSha256();
+  for (let offset = 0; offset < blob.size; offset += chunkSize) {
+    if (signal?.aborted) throw abortError();
+    const end = Math.min(blob.size, offset + chunkSize);
+    const bytes = new Uint8Array(await blob.slice(offset, end).arrayBuffer());
+    if (signal?.aborted) throw abortError();
+    hash.update(bytes);
+    onProgress?.(end, blob.size);
+    if (end < blob.size) await nextTick();
+  }
+  if (signal?.aborted) throw abortError();
+  return hash.hex();
+}
+async function verifyBlob(blob, spec, options = {}) {
+  if (!hasTrustedDigest(spec))
+    throw Object.assign(
+      new Error(options.missingMessage || "\u6821\u9A8C\u6E05\u5355\u7F3A\u5C11\u53EF\u4FE1\u7684 SHA-256 \u6458\u8981\uFF0C\u65E0\u6CD5\u786E\u8BA4\u6587\u4EF6\u5B8C\u6574\u6027\u3002\u8BF7\u91CD\u65B0\u8FD0\u884C python src/assets.py \u5237\u65B0\u8D44\u6E90\u6E05\u5355\u3002"),
+      { code: "SPEC" }
+    );
+  if (blob.size !== spec.size)
+    throw Object.assign(new Error("\u6587\u4EF6\u5927\u5C0F\u4E0D\u7B26\uFF1A\u5E94\u4E3A " + spec.size + " \u5B57\u8282\uFF0C\u5B9E\u9645\u4E3A " + blob.size + " \u5B57\u8282\u3002"), { code: "SIZE" });
+  const digest = await sha256Blob(blob, options);
+  if (digest !== spec.sha256)
+    throw Object.assign(
+      new Error(
+        "SHA-256 \u6458\u8981\u4E0D\u7B26\uFF08\u6587\u4EF6\u957F\u5EA6\u6B63\u786E\u4F46\u5185\u5BB9\u5DF2\u635F\u574F\u6216\u88AB\u66FF\u6362\uFF09\uFF1A\u5E94\u4E3A " + spec.sha256.slice(0, 16) + "\u2026\uFF0C\u5B9E\u9645\u4E3A " + digest.slice(0, 16) + "\u2026\u3002"
+      ),
+      { code: "DIGEST", actual: digest }
+    );
+  return digest;
+}
+async function verifyResponseBody(response, spec, options = {}) {
+  const { signal, collect = false, type = response.headers?.get("content-type") || "", missingMessage } = options;
+  if (!hasTrustedDigest(spec))
+    throw Object.assign(
+      new Error(missingMessage || "\u6821\u9A8C\u6E05\u5355\u7F3A\u5C11\u53EF\u4FE1\u7684 SHA-256 \u6458\u8981\uFF0C\u65E0\u6CD5\u786E\u8BA4\u6587\u4EF6\u5B8C\u6574\u6027\u3002\u8BF7\u91CD\u65B0\u8FD0\u884C python src/assets.py \u5237\u65B0\u8D44\u6E90\u6E05\u5355\u3002"),
+      { code: "SPEC" }
+    );
+  if (!response.body) {
+    const blob = await response.blob();
+    await verifyBlob(blob, spec, options);
+    return collect ? new Blob([blob], { type }) : true;
+  }
+  if (signal?.aborted) throw abortError();
+  const reader = response.body.getReader();
+  const parts = [];
+  const hash = createSha256();
+  let total = 0, reported = 0, cancelled = false;
+  try {
+    for (; ; ) {
+      if (signal?.aborted) {
+        cancelled = true;
+        await reader.cancel().catch(() => {
+        });
+        throw abortError();
+      }
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || !value.byteLength) continue;
+      total += value.byteLength;
+      if (total > spec.size) {
+        cancelled = true;
+        await reader.cancel().catch(() => {
+        });
+        parts.length = 0;
+        throw Object.assign(new Error("\u6587\u4EF6\u5927\u5C0F\u4E0D\u7B26\uFF1A\u5E94\u4E3A " + spec.size + " \u5B57\u8282\uFF0C\u5B9E\u9645\u5DF2\u8D85\u8FC7 " + spec.size + " \u5B57\u8282\u3002"), { code: "SIZE" });
+      }
+      hash.update(value);
+      if (collect) parts.push(value);
+      if (total - reported >= CHUNK_BYTES) {
+        reported = total;
+        options.onProgress?.(total, Math.max(total, spec.size));
+        await nextTick();
+      }
+    }
+  } catch (e) {
+    parts.length = 0;
+    if (!cancelled) await reader.cancel().catch(() => {
+    });
+    throw e;
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+    }
+  }
+  if (signal?.aborted) throw abortError();
+  if (total !== spec.size) {
+    parts.length = 0;
+    throw Object.assign(new Error("\u6587\u4EF6\u5927\u5C0F\u4E0D\u7B26\uFF1A\u5E94\u4E3A " + spec.size + " \u5B57\u8282\uFF0C\u5B9E\u9645\u4E3A " + total + " \u5B57\u8282\u3002"), { code: "SIZE" });
+  }
+  const digest = hash.hex();
+  if (digest !== spec.sha256) {
+    parts.length = 0;
+    throw Object.assign(
+      new Error(
+        "SHA-256 \u6458\u8981\u4E0D\u7B26\uFF08\u6587\u4EF6\u957F\u5EA6\u6B63\u786E\u4F46\u5185\u5BB9\u5DF2\u635F\u574F\u6216\u88AB\u66FF\u6362\uFF09\uFF1A\u5E94\u4E3A " + spec.sha256.slice(0, 16) + "\u2026\uFF0C\u5B9E\u9645\u4E3A " + digest.slice(0, 16) + "\u2026\u3002"
+      ),
+      { code: "DIGEST", actual: digest }
+    );
+  }
+  options.onProgress?.(total, total);
+  return collect ? new Blob(parts, { type }) : true;
+}
+
 // src/offline.js
 var $2 = (id) => document.getElementById(id);
 var cacheName = "why1980-reader-20261215-r8";
 var space = (n) => (n / 1048576).toFixed(1) + " MB";
 var url = (path) => new URL(path, location.href).href;
 var active = null;
-async function valid(response, path, checks) {
-  if (!response?.ok || response.redirected || response.headers.get("content-type")?.includes("text/html") && !path.endsWith(".html"))
-    return false;
-  if (!checks[path]) return true;
-  const [size, sha] = checks[path];
-  if (!sha) return Number(response.headers.get("content-length")) === size;
-  const bytes = await response.clone().arrayBuffer();
-  if (bytes.byteLength !== size) return false;
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, "0")).join("") === sha;
+var skipModelVerify = false;
+var modelPath = "ai/reader.gguf";
+function usableResponse(response, path) {
+  return !!(response?.ok && !response.redirected && !(response.headers.get("content-type")?.includes("text/html") && !path.endsWith(".html")));
+}
+async function verifyBlobFor(path, blob, checks, onProgress) {
+  if (!checks[path]) {
+    if (path === modelPath) throw Error("\u6821\u9A8C\u6E05\u5355\u7F3A\u5C11 ai/reader.gguf \u6761\u76EE\uFF0C\u65E0\u6CD5\u786E\u8BA4\u6A21\u578B\u5B8C\u6574\u6027\u3002\u8BF7\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
+    return true;
+  }
+  const [size, sha256] = checks[path];
+  if (!hasTrustedDigest({ size, sha256 })) {
+    if (path === modelPath)
+      throw Error("\u6821\u9A8C\u6E05\u5355\u7F3A\u5C11\u6A21\u578B\u7684\u53EF\u4FE1 SHA-256 \u6458\u8981\uFF0C\u65E0\u6CD5\u786E\u8BA4\u5B8C\u6574\u6027\u3002\u8BF7\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
+    return blob.size === size;
+  }
+  try {
+    await verifyBlob(blob, { size, sha256 }, { onProgress });
+    return true;
+  } catch (e) {
+    if (path !== modelPath) return false;
+    if (e.code === "SIZE") throw Error("\u6A21\u578B\u6587\u4EF6\u4E0D\u5B8C\u6574\u6216\u5DF2\u635F\u574F\uFF1A" + e.message + " \u8BF7\u91CD\u65B0\u4E0B\u8F7D\u5B8C\u6574\u6A21\u578B\u3002");
+    if (e.code === "DIGEST") throw Error("\u6A21\u578B\u6587\u4EF6\u5DF2\u635F\u574F\u6216\u88AB\u66FF\u6362\uFF1A" + e.message + " \u8BF7\u91CD\u65B0\u4E0B\u8F7D\u5B8C\u6574\u6A21\u578B\u3002");
+    throw e;
+  }
+}
+function modelIntegrityError(e) {
+  if (e && e.code === "SIZE") return Error("\u6A21\u578B\u6587\u4EF6\u4E0D\u5B8C\u6574\u6216\u5DF2\u635F\u574F\uFF1A" + e.message + " \u8BF7\u91CD\u65B0\u4E0B\u8F7D\u5B8C\u6574\u6A21\u578B\u3002");
+  if (e && e.code === "DIGEST") return Error("\u6A21\u578B\u6587\u4EF6\u5DF2\u635F\u574F\u6216\u88AB\u66FF\u6362\uFF1A" + e.message + " \u8BF7\u91CD\u65B0\u4E0B\u8F7D\u5B8C\u6574\u6A21\u578B\u3002");
+  return e;
+}
+function modelSpec(checks) {
+  const entry2 = checks[modelPath];
+  const size = entry2?.[0], sha256 = entry2?.[1];
+  if (!hasTrustedDigest({ size, sha256 }))
+    throw Error("\u6821\u9A8C\u6E05\u5355\u7F3A\u5C11\u6A21\u578B\u7684\u53EF\u4FE1 SHA-256 \u6458\u8981\uFF0C\u65E0\u6CD5\u786E\u8BA4\u5B8C\u6574\u6027\u3002\u8BF7\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
+  return { size, sha256 };
+}
+async function verifyModelResponse(response, checks, { collect = false, onProgress } = {}) {
+  const spec = modelSpec(checks);
+  try {
+    return await verifyResponseBody(response, spec, { collect, type: "application/octet-stream", onProgress });
+  } catch (e) {
+    throw modelIntegrityError(e);
+  }
+}
+async function verifiedResponseBlob(response, path, checks, onProgress) {
+  if (!usableResponse(response, path)) return null;
+  const blob = await response.blob();
+  return await verifyBlobFor(path, blob, checks, onProgress) ? blob : null;
+}
+function cachedResponse(blob, response) {
+  return new Response(blob, {
+    status: 200,
+    statusText: "OK",
+    headers: { "content-type": response?.headers.get("content-type") || blob.type || "application/octet-stream" }
+  });
 }
 async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toast: toast2 }) {
   const options = books2.map((_, i) => '<option value="' + i + '">' + fmt2(i) + "</option>").join("");
@@ -701,7 +1033,7 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
     <progress id="pct" style="width:100%" value="0"></progress>
     <div role="status" id="storage" class="hint">\u6B63\u5728\u68C0\u67E5\u672C\u673A\u6587\u4EF6\u2026</div>
     <div id="inventory"></div>
-    <p class="hint">\u6821\u9A8C\u4F1A\u9010\u9879\u6838\u5BF9\u6587\u4EF6\u5E76\u91CD\u65B0\u4E0B\u8F7D\u635F\u574F\u9879\u3002</p>
+    <p class="hint">\u6821\u9A8C\u4F1A\u9010\u9879\u6838\u5BF9\u6587\u4EF6\u5E76\u91CD\u65B0\u4E0B\u8F7D\u635F\u574F\u9879\u3002\u672C\u673A AI \u6A21\u578B\u4F1A\u6309 SHA-256 \u6458\u8981\u6838\u5BF9\uFF0C\u957F\u5EA6\u76F8\u540C\u4F46\u5185\u5BB9\u4E0D\u540C\u7684\u526F\u672C\u4E0D\u4F1A\u88AB\u4F7F\u7528\u3002</p>
     <div class="flex"><button id="removeOne" disabled>\u79FB\u9664\u6240\u9009\u8D44\u6E90</button><button id="erase" disabled>\u6E05\u9664\u5168\u90E8\u79BB\u7EBF\u8D44\u6E90</button></div>`
   );
   const pack = $2("pack"), formats = $2("formats"), stage = $2("storage"), progress = $2("pct"), usage = $2("usage"), inventory = $2("inventory");
@@ -731,7 +1063,7 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
       return r.json();
     })
   );
-  const hasAI = Array.isArray(files.ai) && files.ai.includes("ai/reader.gguf");
+  const hasAI = Array.isArray(files.ai) && files.ai.includes(modelPath);
   if (hasAI) {
     const aiOption = document.createElement("option");
     aiOption.value = "ai";
@@ -758,6 +1090,29 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
   async function scan() {
     const cache = await caches.open(cacheName);
     present = new Set((await cache.keys()).map((r) => r.url));
+    let modelRejected = false;
+    if (hasAI && present.has(url(modelPath)) && !skipModelVerify) {
+      stage.textContent = "\u6B63\u5728\u6821\u9A8C\u672C\u673A\u6A21\u578B\u6458\u8981\u2026";
+      let savedOk = false, reason = "";
+      try {
+        const saved = await cache.match(url(modelPath));
+        await verifyModelResponse(saved, checks, {
+          onProgress: (n, total) => {
+            stage.textContent = "\u6B63\u5728\u6821\u9A8C\u672C\u673A\u6A21\u578B\u6458\u8981\u2026 " + Math.floor(n * 100 / total) + "%";
+          }
+        });
+        savedOk = true;
+      } catch (e) {
+        reason = e && e.message || "\u672C\u673A\u6A21\u578B\u6821\u9A8C\u5931\u8D25";
+      }
+      if (!savedOk) {
+        await cache.delete(url(modelPath));
+        present.delete(url(modelPath));
+        modelRejected = true;
+        stage.textContent = (reason || "\u672C\u673A\u6A21\u578B\u6821\u9A8C\u5931\u8D25") + "\uFF0C\u5DF2\u4ECE\u79BB\u7EBF\u7F13\u5B58\u79FB\u9664\uFF0C\u8BF7\u91CD\u65B0\u4E0B\u8F7D\u3002";
+      }
+    }
+    skipModelVerify = false;
     const label = (k) => ({ core: "\u5171\u7528\u6B63\u6587", semantic: "\u8BED\u4E49\u68C0\u7D22", ai: "\u8BB2\u89E3\u6A21\u578B" })[k] || fmt2(Number(k.replace(/^pdf|^epub/, ""))) + " " + (k.startsWith("pdf") ? "PDF" : k.startsWith("epub") ? "EPUB" : "\u539F\u4E66\u9875");
     const lines = [];
     let used = 0;
@@ -771,6 +1126,7 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
     const free = estimate ? "\uFF0C\u53EF\u7528\u7EA6 " + space(estimate.quota - estimate.usage) : "";
     inventory.innerHTML = lines.length ? "<details open><summary>\u672C\u673A\u8D44\u6E90\u7EA6 " + space(used) + free + "</summary>" + lines.join("<br>") + "</details>" : "\u6682\u65E0\u79BB\u7EBF\u8D44\u6E90" + free;
     show();
+    return modelRejected;
   }
   function update(job) {
     progress.max = job.total;
@@ -782,8 +1138,9 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
     active.view = view2;
     update(active);
   }
-  await scan();
-  if (!active) stage.textContent = "\u5DF2\u6309\u672C\u673A\u7F13\u5B58\u6838\u5BF9\u6587\u4EF6\u6570\u91CF";
+  const rejectedOnOpen = await scan();
+  if (!active)
+    stage.textContent = rejectedOnOpen ? "\u672C\u673A\u6A21\u578B\u6458\u8981\u4E0D\u7B26\u6216\u5DF2\u635F\u574F\uFF0C\u5DF2\u4ECE\u79BB\u7EBF\u7F13\u5B58\u79FB\u9664\uFF0C\u8BF7\u91CD\u65B0\u4E0B\u8F7D\u3002" : "\u5DF2\u6309\u672C\u673A\u7F13\u5B58\u6838\u5BF9\u6587\u4EF6\u6570\u91CF";
   pack.onchange = formats.onchange = show;
   buttons[2].onclick = async () => {
     if (active || !confirm("\u79FB\u9664\u6240\u9009\u8D44\u6E90\uFF1F\u5171\u7528\u6B63\u6587\u4E0E\u9605\u8BFB\u8BB0\u5F55\u4FDD\u7559\u3002")) return;
@@ -819,8 +1176,7 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
     };
     lock(true);
     update(job);
-    let index2 = 0, downloaded = 0, finished = false;
-    const failed = [];
+    let index2 = 0, downloaded = 0, finished = false, failed = false;
     try {
       await navigator.serviceWorker.ready;
       const cache = await caches.open(cacheName);
@@ -828,42 +1184,97 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
       async function runner() {
         while (index2 < paths.length && !job.stop) {
           const path = paths[index2++], u = url(path);
-          failed.push(path);
-          if (!present.has(u) || verify && !await valid(await cache.match(u), path, checks)) {
-            const r = await fetch(u + "?pack=9", { cache: "no-store", redirect: "error" });
-            if (path === "ai/reader.gguf" && r.status === 404)
-              throw Error("\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\uFF08ai/reader.gguf\uFF09\uFF1A\u5B8C\u6574\u7248\u9700\u8981\u8BE5\u6587\u4EF6\u3002\u8BF7\u4E0B\u8F7D\u6A21\u578B\u5230 site/ai/reader.gguf\uFF0C\u5E76\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
-            if (!await valid(r, path, checks)) {
-              if (path === "ai/reader.gguf") {
-                const [size] = checks[path] || [];
-                const got = r.headers.get("content-length");
-                if (r.ok && !String(r.headers.get("content-type") || "").includes("html"))
-                  throw Error("\u6A21\u578B\u6587\u4EF6\u4E0D\u5B8C\u6574\u6216\u5DF2\u635F\u574F\uFF1Aai/reader.gguf \u5E94\u4E3A " + size + " \u5B57\u8282\uFF0C\u5B9E\u9645 " + (got ?? "\u672A\u77E5") + " \u5B57\u8282\u3002\u8BF7\u91CD\u65B0\u4E0B\u8F7D\u3002");
-                throw Error("\u6A21\u578B\u6587\u4EF6\u4E0D\u53EF\u7528\uFF08ai/reader.gguf\uFF09\uFF1A\u8BF7\u6C42\u8FD4\u56DE HTTP " + r.status + " \u6216\u975E\u6A21\u578B\u5185\u5BB9\u3002\u8BF7\u68C0\u67E5\u7F51\u7EDC/\u767B\u5F55\u5E76\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
+          try {
+            let needFetch = true;
+            if (present.has(u) && !verify) needFetch = false;
+            else if (present.has(u) && verify) {
+              const saved = await cache.match(u);
+              let savedOk = false;
+              try {
+                if (path === modelPath) {
+                  await verifyModelResponse(saved, checks, {
+                    onProgress: (n, total) => {
+                      stage.textContent = "\u6B63\u5728\u6821\u9A8C\u5DF2\u7F13\u5B58\u6A21\u578B\u2026 " + Math.floor(n * 100 / total) + "%";
+                    }
+                  });
+                  savedOk = true;
+                } else {
+                  savedOk = !!await verifiedResponseBlob(saved, path, checks);
+                }
+              } catch (e) {
+                savedOk = false;
               }
-              throw Error("\u6587\u4EF6\u6821\u9A8C\u5931\u8D25\uFF0C\u8BF7\u8054\u7F51\u91CD\u8BD5\u3002" + path);
+              if (savedOk) needFetch = false;
+              else {
+                await cache.delete(u);
+                present.delete(u);
+              }
             }
-            await cache.put(u, r);
-            downloaded++;
+            if (needFetch) {
+              if (path === modelPath) stage.textContent = "\u6B63\u5728\u4E0B\u8F7D\u6A21\u578B\u2026";
+              const r = await fetch(u + "?pack=9", { cache: "no-store", redirect: "error" });
+              if (path === modelPath && r.status === 404)
+                throw Error("\u6A21\u578B\u6587\u4EF6\u7F3A\u5931\uFF08ai/reader.gguf\uFF09\uFF1A\u5B8C\u6574\u7248\u9700\u8981\u8BE5\u6587\u4EF6\u3002\u8BF7\u4E0B\u8F7D\u6A21\u578B\u5230 site/ai/reader.gguf\uFF0C\u5E76\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
+              if (!usableResponse(r, path)) {
+                await cache.delete(u);
+                present.delete(u);
+                if (path === modelPath)
+                  throw Error("\u6A21\u578B\u6587\u4EF6\u4E0D\u53EF\u7528\uFF08ai/reader.gguf\uFF09\uFF1A\u8BF7\u6C42\u8FD4\u56DE HTTP " + r.status + " \u6216\u975E\u6A21\u578B\u5185\u5BB9\u3002\u8BF7\u68C0\u67E5\u7F51\u7EDC/\u767B\u5F55\u5E76\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
+                throw Error("\u6587\u4EF6\u6821\u9A8C\u5931\u8D25\uFF0C\u8BF7\u8054\u7F51\u91CD\u8BD5\u3002" + path);
+              }
+              let fresh = null;
+              try {
+                if (path === modelPath) {
+                  fresh = await verifyModelResponse(r, checks, {
+                    collect: true,
+                    onProgress: (n, total) => {
+                      stage.textContent = "\u6B63\u5728\u6821\u9A8C\u6A21\u578B\u5B8C\u6574\u6027\u2026 " + Math.floor(n * 100 / total) + "%";
+                    }
+                  });
+                } else {
+                  const blob = await r.blob();
+                  fresh = await verifyBlobFor(path, blob, checks) ? blob : null;
+                }
+              } catch (e) {
+                fresh = null;
+                await cache.delete(u);
+                present.delete(u);
+                throw e;
+              }
+              if (!fresh) {
+                await cache.delete(u);
+                present.delete(u);
+                throw Error("\u6587\u4EF6\u6821\u9A8C\u5931\u8D25\uFF0C\u8BF7\u8054\u7F51\u91CD\u8BD5\u3002" + path);
+              }
+              await cache.put(u, cachedResponse(fresh, r));
+              present.add(u);
+              downloaded++;
+            }
+            job.done++;
+            job.message = (verify ? "\u6821\u9A8C" : "\u4E0B\u8F7D") + "\u4E2D " + job.done + " / " + paths.length;
+            job.view.update(job);
+          } catch (e) {
+            await cache.delete(u);
+            present.delete(u);
+            throw e;
           }
-          failed.splice(failed.indexOf(path), 1);
-          job.message = (verify ? "\u6821\u9A8C" : "\u4E0B\u8F7D") + "\u4E2D " + ++job.done + " / " + paths.length;
-          job.view.update(job);
         }
       }
       const settled = await Promise.allSettled(Array.from({ length: 4 }, runner));
       const bad = settled.find((r) => r.status === "rejected");
       if (bad) {
+        failed = true;
         job.message = bad.reason && bad.reason.message || "\u4E0B\u8F7D\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002";
         toast2(job.message);
         return;
       }
       job.message = job.stop ? "\u5DF2\u6682\u505C\uFF0C\u91CD\u65B0\u9009\u62E9\u76F8\u540C\u8D44\u6E90\u53EF\u7EE7\u7EED" : (verify ? "\u6821\u9A8C\u5B8C\u6210" : "\u4E0B\u8F7D\u5B8C\u6210") + "\uFF0C\u65B0\u5199\u5165 " + downloaded + " \u9879";
       finished = true;
+      if (hasAI && present.has(url(modelPath))) skipModelVerify = true;
       if (!$2("pack")) toast2(job.message);
     } finally {
       active = null;
-      if (!finished && !failed.length) job.message = "\u4E0B\u8F7D\u4E2D\u65AD\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u548C\u5269\u4F59\u7A7A\u95F4\u540E\u7EE7\u7EED";
+      if (!finished && !failed) job.message = "\u4E0B\u8F7D\u4E2D\u65AD\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u548C\u5269\u4F59\u7A7A\u95F4\u540E\u7EE7\u7EED";
       await job.view.scan();
       job.view.update(job);
     }
@@ -1841,11 +2252,13 @@ function historyReset() {
   $3("question").reset();
 }
 var checksPromise;
-async function modelSpec() {
+async function modelSpec2() {
   checksPromise ?? (checksPromise = get("checks.json"));
   const checks = await checksPromise;
   const entry2 = checks && checks["ai/reader.gguf"];
-  return entry2 ? { size: entry2[0], sha256: entry2[1] || null } : null;
+  if (!Array.isArray(entry2) || !Number.isSafeInteger(entry2[0]) || typeof entry2[1] !== "string" || !/^[0-9a-f]{64}$/.test(entry2[1]))
+    throw Error("\u6821\u9A8C\u6E05\u5355\u7F3A\u5C11 ai/reader.gguf \u7684\u53EF\u4FE1 SHA-256 \u6458\u8981\uFF0C\u65E0\u6CD5\u786E\u8BA4\u6A21\u578B\u5B8C\u6574\u6027\u3002\u8BF7\u91CD\u65B0\u8FD0\u884C python src/assets.py --edition ai \u5237\u65B0\u6E05\u5355\u3002");
+  return { size: entry2[0], sha256: entry2[1] };
 }
 function ask(focus = null, selected = "") {
   var _a;
@@ -1990,7 +2403,12 @@ function ask(focus = null, selected = "") {
         $3("popup").addEventListener("close", () => abort.abort(), { once: true });
         try {
           const ai = await import("./ai/answer.js");
-          await ai.openModel(await modelSpec());
+          await ai.openModel(await modelSpec2(), {
+            signal: abort.signal,
+            onProgress: (n, total) => {
+              if (!abort.signal.aborted) tip.textContent = "\u6B63\u5728\u6821\u9A8C\u6A21\u578B\u5B8C\u6574\u6027\u2026 " + Math.floor(n * 100 / total) + "%";
+            }
+          });
           if (abort.signal.aborted) return;
           tip.textContent = "\u6B63\u5728\u672C\u673A\u63A8\u7406\uFF0C\u53EF\u80FD\u9700\u8981\u51E0\u5206\u949F\u2026";
           const show = (s) => {

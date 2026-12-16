@@ -39,6 +39,7 @@
   克隆后若要用「本机 AI 讲解」，下载并放回 `site/ai/reader.gguf` 即可：
   - `gh release download v2.0.1 -R BokiYBB/whys-reader-public -p reader.gguf -O site/ai/reader.gguf`
   - 或浏览器下载：<https://github.com/BokiYBB/whys-reader-public/releases/download/v2.0.1/reader.gguf>
+  附件 SHA-256 为 `b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`；`src/assets.py` 生成 AI 清单时会把实际摘要写入 `checks.json`（1,107,409,472 字节、该 SHA-256），离线下载与直接加载共用它校验。
 - 不纳入版本控制的本地/开发文件：`node_modules/`、`work/` 中的大缓存（`qwen.gguf`、`wiki*.parquet`、`rank/`、`nli/` 等）、
   `_archive_gpt/`、`_archive_pdf_only/`、`_backup_before_pdf_fix/`、`output/`、`*.log`。站点资源、24 册底本 PDF、源码与验收脚本均已入库。
 
@@ -53,7 +54,8 @@ python src/manifest.py generate
 ```
 
   重启 Go 启动器以重新读取 `site/assets.json` 允许列表，并刷新浏览器；追问弹窗与离线管理出现「本机 AI 讲解」。`src/assets.py` 默认 `auto`（有模型生成 AI 版清单，无模型生成基础版），`--edition base` 可强制基础版。
-- **完整版缺模型或模型损坏**：登记 AI 版清单后，`python work/check5.py` 会立即失败并说明缺失或大小不符；追问与离线管理也会提示模型缺失、不完整或非 GGUF，不会显示为齐全。
+- **模型完整性（P1-05）**：`checks.json` 中的模型条目为 `[1107409472, "b139949c…"]`，离线缓存与直接加载共用 `site/ai/integrity.js` 的摘要校验；大文件按 4MB 切片增量计算 SHA-256，不复制整个模型。长度正确但内容不同的副本会被拒绝，不会写入离线缓存或交给推理引擎；离线缓存只在通过校验后写入，打开离线管理会核验已有模型，摘要不符的缓存会被移除并可重新下载，正确缓存再次校验不会重复下载。
+- **完整版缺模型或模型损坏**：登记 AI 版清单后，`python work/check5.py` 会立即失败并说明缺失、大小不符或 SHA-256 摘要不符；追问与离线管理也会提示模型缺失、不完整、已损坏或非 GGUF，不会显示为齐全。
 - 曾下载离线资源的旧浏览器可能仍读取旧缓存清单，请清除本站离线缓存或重新安装离线资源后刷新（离线缓存版本更新见后续项）。
 
 ## 恢复的旧版功能资料
@@ -77,7 +79,7 @@ python src/manifest.py generate
 | 路径 | 说明 |
 | --- | --- |
 | `data/` | 24 册原始 PDF、`meta.json`（24 册分篇书签：篇名、起始 PDF 页、标题 y 坐标）、恢复的编者资料文件、`legacy/` 旧版功能元数据 |
-| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块；`manifest.py` 为总清单生成/校验工具（仅标准库） |
+| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块；`manifest.py` 为总清单生成/校验工具（仅标准库）；`site/ai/integrity.js` 为离线与直接加载共用的模型摘要校验模块 |
 | `site/` | 站点产物：`vol/*.json`、`book.json`、`books.json`、`terms.json`、`cards.json`、`coverage.json`、`body-index.json`、`{0..23}/` 书页图、`plates/` 插图、`s/` 语义资源、`ai/` 可选 AI 运行时与模型（基础版清单不收录 `ai` 组）、`books/` 下载版 |
 | `work/` | 构建输入与验收工具（模型、分词器、对读数据、段落基准与验收脚本，详见 `BUILD_INPUTS.md`）；生成的中间缓存已忽略、不入库 |
 | `_archive_gpt/` | 旧 GPT 生成资料与旧脚本归档（不参与构建，也不进入站点） |
@@ -99,7 +101,7 @@ bash src/build.sh
 
 `build.sh` 依次运行 `extract.py`、`vectors.py`、`catalog.py`、`assemble.py`、`passages.py`、`pages.py`、
 `export.py pdf epub`、esbuild、`assets.py`、`check5.py`、`check_text.py`。首次或全量重建约 8–12 分钟，
-书页图 9813 张。只更新界面时可跳过数据步骤：重新打包 `src/app.js` 后运行 `python src/assets.py` 即可（按有无 `site/ai/reader.gguf` 生成基础版 / AI 版清单，也可用 `--edition base|ai` 指定）。
+书页图 9813 张。只更新界面时可跳过数据步骤：重新打包 `src/app.js` 后运行 `python src/assets.py` 即可（按有无 `site/ai/reader.gguf` 生成基础版 / AI 版清单，也可用 `--edition base|ai` 指定；`assets.py` 会按块计算包括 `ai/reader.gguf` 在内全部文件的 SHA-256 并写入 `checks.json`）。
 `site/sw.js` 缓存名与 `src/app.js`、`src/offline.js` 一致（当前 `why1980-reader-20261215-r8`），资源版本参数 `?rev=9`。
 
 ## 完整性与校验
@@ -122,6 +124,7 @@ python -m http.server 18859 --bind 127.0.0.1 -d site
 python work/test24.py http://127.0.0.1:18859/   # Chromium 端到端：24 册、检索、现代解读、概念、地图、实验、书房、离线、笔记
 python work/test_scope.py http://127.0.0.1:18859/  # 内容包启动验收：空库、单篇、无附加资料、旧续读失效、去掉 0-21 回归
 python work/test_ai.py http://127.0.0.1:18859/     # 基础版 / AI 完整版能力、入口与模型提示回归
+python work/test_model_integrity.py                # 仅本地有模型时：同长损坏、离线安装/重启、失败清理与修复重试实测（自起本地服务）
 # 或一并执行：bash src/verify.sh http://127.0.0.1:18859/
 ```
 

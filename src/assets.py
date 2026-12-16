@@ -11,10 +11,19 @@ AI_REQUIRED = (
     'ai/answer.js',
     'ai/LICENSE.txt',
     'ai/QWEN-LICENSE.txt',
+    'ai/integrity.js',
     'ai/reader.gguf',
     'ai/runtime.js',
     'ai/wllama.wasm',
 )
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def main():
@@ -94,7 +103,7 @@ def main():
             path = root / f
             assert path.is_file(), f
             size = path.stat().st_size
-            digest = hashlib.sha256(path.read_bytes()).hexdigest() if size < 64000000 or f.endswith(('.epub', '.pdf')) else None
+            digest = sha256_file(path)
             checks[f] = [size, digest]
     (root / 'checks.json').write_text(json.dumps(checks, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     # sizes.json 自身也在 core 内，写成后长度可能变化；迭代到内容与磁盘一致

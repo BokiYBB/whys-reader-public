@@ -21,6 +21,7 @@
 - `work/check_text.py`：逐页对照 PDF 文本层正文覆盖情况。
 - `work/test24.py`：Chromium 端到端验收（需另行准备 Playwright 与浏览器）。
 - `work/test_scope.py`：内容包启动验收（空库、单篇、无附加资料、旧续读失效回归）。
+- `work/test_model_integrity.py`：模型完整性实测（本地可切换故障服务 + Chromium；真实 1.06GB 模型、同长损坏、离线安装/重启/修复重试；需本地有模型）。
 - `work/esbuild-win/package.json`、`work/esbuild-win/package-lock.json`：锁定前端打包工具 esbuild 0.28.2。`src/build.sh` 优先使用 `work/esbuild-win/node_modules/.bin/esbuild`，否则使用根目录 `node_modules/.bin/esbuild`。
 
 ## 由构建生成、不入库的 `work/` 中间结果
@@ -35,6 +36,6 @@
 - `src/`：抽取、向量、编目、装配、段落检索、渲染、导出、打包与资源清单脚本，以及前端模块与 `math-proof.json`。
 - `package.json`、`package-lock.json`：Node 依赖声明。
 
-可选 AI 模型 `site/ai/reader.gguf` 不属于 `work/` 构建输入：不放入时 `src/assets.py` 生成基础版资源清单（不含 `ai` 组）；放入后运行 `python src/assets.py --edition ai` 生成 AI 完整版清单（必需 `site/ai/` 下的 `answer.js`、`runtime.js`、`wllama.wasm`、`reader.gguf` 与两个许可文件），并同步更新 `Launcher/project.sha256` 与重启启动器。
+可选 AI 模型 `site/ai/reader.gguf` 不属于 `work/` 构建输入：不放入时 `src/assets.py` 生成基础版资源清单（不含 `ai` 组）；放入后运行 `python src/assets.py --edition ai` 生成 AI 完整版清单（必需 `site/ai/` 下的 `answer.js`、`integrity.js`、`runtime.js`、`wllama.wasm`、`reader.gguf` 与两个许可文件），并同步更新 `Launcher/project.sha256` 与重启启动器。`checks.json` 对包括模型在内的全部文件记录实际大小与 SHA-256（Release `v2.0.1` 附件模型为 1,107,409,472 字节、`b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`）；离线缓存与直接加载共用该摘要校验，总清单 `Launcher/project.sha256` 不收录未入库的模型文件本身。
 
 Python/Node 运行环境与模型从零准备流程另行说明（后续依赖文档）；本清单只界定随仓库跟踪的文件输入。

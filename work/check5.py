@@ -10,8 +10,16 @@ meta = json.loads(P('data/meta.json').read_text(encoding='utf-8'))
 
 AI_REQUIRED = {
     'ai/answer.js', 'ai/LICENSE.txt', 'ai/QWEN-LICENSE.txt',
-    'ai/reader.gguf', 'ai/runtime.js', 'ai/wllama.wasm',
+    'ai/integrity.js', 'ai/reader.gguf', 'ai/runtime.js', 'ai/wllama.wasm',
 }
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def fail(message):
@@ -32,10 +40,16 @@ if ai_edition:
     for f in sorted(AI_REQUIRED):
         if f not in checks:
             fail('checks.json 缺少 AI 完整版条目：' + f)
-        size, _digest = checks[f]
+        size, digest = checks[f]
         actual = P('site', f).stat().st_size
         if actual != size:
             fail('AI 完整版文件大小不符：%s 清单为 %d 字节，实际为 %d 字节（模型可能未下载完整或已损坏）。请重新下载并运行 python src/assets.py --edition ai 刷新清单。' % (f, size, actual))
+        if f == 'ai/reader.gguf':
+            if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+                fail('checks.json 中 ai/reader.gguf 缺少可信的 SHA-256 摘要。请运行 python src/assets.py --edition ai 重新生成资源清单。')
+            actual_digest = file_sha256(P('site', f))
+            if actual_digest != digest:
+                fail('AI 完整版模型 SHA-256 摘要不符：清单为 %s，实际为 %s（文件长度正确但内容已损坏或被替换）。请重新下载完整模型并运行 python src/assets.py --edition ai 刷新清单。' % (digest, actual_digest))
 else:
     leftover = []
     if 'ai' in assets:
