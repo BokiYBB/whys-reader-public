@@ -1,3 +1,16 @@
+r"""Chromium 端到端验收（P2-05 浏览器验收需按 README「Python 环境与浏览器准备」准备）。
+
+前置（独立虚拟环境，Python 3.13.14，不依赖全局包）：
+    python -m venv .venv
+    # Windows 激活脚本：.venv\Scripts\Activate.ps1 或 .venv\Scripts\activate.bat；Linux/macOS: source .venv/bin/activate
+    python -m pip install -r Launcher/build-deps.txt
+    python -m playwright install chromium    # playwright==1.66.0 -> Chromium 1259（Linux 可加 --with-deps）
+
+用法：
+    python -u work/test24.py http://127.0.0.1:18859/
+
+说明：使用 Playwright 默认 Chromium（headless），不设置自定义 executable_path；站点需先由 src/serve.py 启动。
+"""
 import asyncio, json, re, sys
 from playwright.async_api import async_playwright
 URL = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:18859/')

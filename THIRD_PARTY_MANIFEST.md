@@ -194,7 +194,7 @@
 
 Python 构建/验收依赖（名称==版本，详见 `Launcher/build-deps.txt`）：
 
-`anyio==4.16.0`、`beautifulsoup4==4.15.0`、`brotli==1.2.1`、`certifi==2026.11.20`、`charset-normalizer==3.5.3`、`click==8.5.1`、`cloudpickle==3.1.3`、`coloredlogs==15.0.1`、`duckdb==2.0.1`、`filelock==4.5.3`、`flatbuffers==26.12.11`、`fonttools==4.69.1`、`fsspec==2026.9.0`、`greenlet==3.5.6`、`h11==0.16.0`、`hf-xet==1.8.2`、`httpcore==1.0.9`、`httpcore2==2.18.1`、`httpx==0.29.0`、`httpx2==2.18.1`、`huggingface-hub==2.7.0`、`humanfriendly==10.1`、`idna==3.22`、`jieba==0.42.1`、`joblib==1.6.0`、`lxml==6.2.1`、`mpmath==1.3.0`、`narwhals==2.31.0`、`numpy==2.2.6`、`onnxruntime==1.22.1`、`opencc==1.4.2`、`opencc-python-reimplemented==0.1.7`、`packaging==26.4`、`pillow==13.0.0`、`playwright==1.51.0`、`protobuf==7.37.0`、`pyahocorasick==2.3.1`、`pyarrow==26.0.1`、`pyee==12.1.1`、`pymupdf==1.25.5`、`pypinyin==0.55.0`、`pyyaml==6.0.4`、`qrcode==8.2`、`rapidfuzz==3.14.7`、`requests==2.34.2`、`scikit-learn==1.10.0`、`scipy==1.18.1`、`soupsieve==4.1.5`、`sympy==1.14.0`、`threadpoolctl==3.8.0`、`tokenizers==0.23.3`、`tqdm==4.70.1`、`truststore==0.10.5`、`typing-extensions==4.16.0`、`urllib3==2.8.0`
+`anyio==4.16.0`、`click==8.5.1`、`colorama==0.4.6`、`filelock==4.6.1`、`flatbuffers==26.12.11`、`fsspec==2026.9.0`、`greenlet==3.5.6`、`h11==0.16.0`、`hf-xet==1.8.2`、`httpcore2==2.18.1`、`httpx2==2.18.1`、`huggingface_hub==2.8.0`、`idna==3.22`、`jieba==0.42.1`、`networkx==3.7`、`numpy==2.5.5`、`onnxruntime==1.32.0`、`packaging==26.4`、`playwright==1.66.0`、`protobuf==7.37.0`、`psutil==7.2.2`、`pymupdf==2.2`、`pymupdf4llm==2.2`、`pymupdf_layout==2.2`、`pypinyin==0.55.0`、`pyyaml==6.0.5`、`tabulate==0.10.0`、`tokenizers==0.23.3`、`tqdm==4.70.2`、`truststore==0.10.5`、`typing_extensions==4.16.0`
 
 ## 自有内容与权利边界分类
 

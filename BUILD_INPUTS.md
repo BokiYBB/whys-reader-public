@@ -19,7 +19,7 @@
 
 - `work/check5.py`：结构、旧版功能数据、资源清单、PDF/EPUB 校验。
 - `work/check_text.py`：逐页对照 PDF 文本层正文覆盖情况。
-- `work/test24.py`：Chromium 端到端验收（需另行准备 Playwright 与浏览器）。
+- `work/test24.py`：Chromium 端到端验收（需按 README「Python 环境与浏览器准备（P2-05）」在独立虚拟环境安装 `Launcher/build-deps.txt` 并执行 `python -m playwright install chromium`，使用 Playwright 默认 Chromium 1259）。
 - `work/test_scope.py`：内容包启动验收（空库、单篇、无附加资料、旧续读失效回归）。
 - `work/test_model_integrity.py`：模型完整性实测（本地可切换故障服务 + Chromium；真实 1.06GB 模型、同长损坏、离线安装/重启/修复重试；需本地有模型）。
 - `work/test_privacy.py`：本机书房数据与隐私验收（持久化 Chromium 配置；虚构笔记/草稿/冲突副本/快照的说明面板、清除前导出、清离线与清书房边界、多标签页防回写、重开浏览器、旧版无令牌数据迁移与旧令牌丢弃）。
@@ -46,7 +46,8 @@
 - `src/`：抽取、向量、编目、装配、段落检索、渲染、导出、打包与资源清单脚本，以及前端模块与 `math-proof.json`。
 - `package.json`、`package-lock.json`：根 Node 依赖与包元数据（仅 `esbuild` 0.28.2 构建打包工具，锁文件 27 个包；名称 `bangbang-reader-v2`、版本 `2.0.1`，`package.json`、锁文件顶层与 `packages[""]` 根包记录三处一致，`lockfileVersion` 3，npm 主版本固定 10；四份锁文件 `resolved` 均指向默认源 `https://registry.npmjs.org/`，国内镜像为可选 `--registry=https://registry.npmmirror.com` 安装参数，不写入仓库 `.npmrc`）；静态资源上游包在 `work/vendor/`、实验工具在 `work/lab/`；哪些依赖/工具对应哪些分发文件，见 `THIRD_PARTY_MANIFEST.md` 的组件、`source_packages` 与 `build_tools`。
 - `Launcher/`：Go 启动器源码 `start.go` 与可复现构建输入/记录（`build.py`、`launcher-build.json`，固定 Go 1.24.4，`CGO_ENABLED=0`、`-trimpath`、`-ldflags="-s -w"`；见 README 与 `Launcher/BUILD_RECORD.md`）。Go 工具链不随仓库分发：`python Launcher/build.py check` 无需 Go，重建启动器时需自备 Go 1.24.4。
+- `Launcher/build-deps.txt`：Python 3.13.14 构建与浏览器验收的固定依赖（31 个直接+传递包；独立虚拟环境中 `python -m pip install -r Launcher/build-deps.txt` 安装，浏览器执行 `python -m playwright install chromium` 安装匹配 Chromium 1259/headless shell；完整步骤见 README「Python 环境与浏览器准备（P2-05）」）。
 
 可选 AI 模型 `site/ai/reader.gguf` 不属于 `work/` 构建输入：不放入时 `src/assets.py` 生成基础版资源清单（不含 `ai` 组）；放入后运行 `python src/assets.py --edition ai` 生成 AI 完整版清单（必需 `site/ai/` 下的 `answer.js`、`integrity.js`、`runtime.js`、`wllama.wasm`、`reader.gguf` 与两个许可文件），并同步更新 `Launcher/project.sha256` 与重启启动器。`checks.json` 对包括模型在内的全部文件记录实际大小与 SHA-256（Release `v2.0.1` 附件模型为 1,107,409,472 字节、`b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`）；离线缓存与直接加载共用该摘要校验，总清单 `Launcher/project.sha256` 不收录未入库的模型文件本身。
 
-Python/Node 运行环境与模型从零准备流程另行说明（后续依赖文档）；本清单只界定随仓库跟踪的文件输入。第三方组件、模型与打包资源的逐文件许可物料表见 `THIRD_PARTY_MANIFEST.json` / `THIRD_PARTY_MANIFEST.md`，可用 `python work/check_licenses.py` 核对。
+Python 3.13.14 与 Node 运行环境固定方式见 README「Python 环境与浏览器准备（P2-05）」及 `Launcher/build-deps.txt`；模型从零准备流程另行说明；本清单只界定随仓库跟踪的文件输入。第三方组件、模型与打包资源的逐文件许可物料表见 `THIRD_PARTY_MANIFEST.json` / `THIRD_PARTY_MANIFEST.md`，可用 `python work/check_licenses.py` 核对。

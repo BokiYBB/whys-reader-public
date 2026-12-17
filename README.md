@@ -91,7 +91,23 @@ python src/manifest.py generate
 
 ## 构建
 
-依赖 Python 3（fitz/PyMuPDF、numpy、jieba、pypinyin、tokenizers、onnxruntime）与 Node（根 `npm ci` 仅安装 `esbuild` 用于打包 `site/app.js`；静态资源上游包在独立工具包 `work/vendor/`，旧实验的 `node-llama-cpp` 在独立 `work/lab/`，均不参与根安装与构建）。
+### Python 环境与浏览器准备（P2-05）
+
+- **解释器**：固定 **Python 3.13.14**（`python -V` 核对）。完整依赖锁定在 `Launcher/build-deps.txt`（31 个包：直接依赖 `jieba 0.42.1`、`numpy 2.5.5`、`onnxruntime 1.32.0`、`playwright 1.66.0`、`pymupdf 2.2`、`pypinyin 0.55.0`、`tokenizers 0.23.3` 及 pip 解析的传递依赖；旧冻结清单中未使用的实验/测试包已移出）。
+- **新环境安装**（不需要任何全局 Python 包）：
+```bash
+python -m venv .venv
+# Windows 激活脚本：.venv\Scripts\Activate.ps1 或 .venv\Scripts\activate.bat；Linux/macOS: source .venv/bin/activate
+python -m pip install -r Launcher/build-deps.txt
+python -m playwright install chromium      # 与 playwright==1.66.0 匹配：Chromium 1259 / Chrome for Testing 160.0.8195.19 + headless shell；Linux 无桌面依赖可加 --with-deps
+```
+- **浏览器验收**：`work/test24.py` 等通过 Playwright 默认 Chromium（`chromium.launch(headless=True)`，不设置自定义 executable_path，不借用系统 Chrome/Chromium）。若提示缺少对应 `chromium-1259` / `chromium_headless_shell-1259`，重新执行 `python -m playwright install chromium`；升级 `playwright` 时必须重新安装匹配浏览器并同步更新 `Launcher/build-deps.txt`。
+- **Node/esbuild**：仅用于打包 `site/app.js`；在仓库根执行 `npm ci --no-audit --no-fund`（仅安装 `esbuild 0.28.2`，详见「Node 依赖精简…」小节），或使用 `work/esbuild-win/`。
+- **完整顺序**：Python 虚拟环境准备 → `python -m pip install -r Launcher/build-deps.txt` → `python -m playwright install chromium` → `npm ci --no-audit --no-fund` → `bash src/build.sh`（约 8–12 分钟）→ 另开终端 `python src/serve.py --port 18890` → `bash src/verify.sh http://127.0.0.1:18890/`（含 `work/test24.py` 等浏览器验收）。
+
+### 构建输入与流程
+
+运行时依赖 Python 3.13.14（见上，锁定在 `Launcher/build-deps.txt`）与 Node（根 `npm ci` 仅安装 `esbuild` 用于打包 `site/app.js`；静态资源上游包在独立工具包 `work/vendor/`，旧实验的 `node-llama-cpp` 在独立 `work/lab/`，均不参与根安装与构建）。
 构建输入（模型、分词器、对读数据、段落基准、验收脚本）见 [`BUILD_INPUTS.md`](BUILD_INPUTS.md)；`work/articles.json`、`work/full.json`、`work/vec.npy`、`work/title.npy` 等由脚本生成，已在 `.gitignore` 中忽略，不入库。
 段落向量以 `work/passage-lock.json` 校验同输入一致性。
 
