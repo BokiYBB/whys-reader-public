@@ -17,7 +17,7 @@
 ## 许可与权利边界
 
 - 本项目自行编写的代码与文档（`src/`、`Launcher/start.go`、构建与验收脚本、本文档等）采用 **MIT License**，见 [`LICENSE`](LICENSE)。
-- 原书文字/插图/书页图/PDF/EPUB、附加编者资料及第三方组件**不纳入 MIT**；权利归属、公开决策与第三方许可见 [`NOTICE.md`](NOTICE.md)、[`PROVENANCE.md`](PROVENANCE.md)、[`PUBLIC_SCOPE.md`](PUBLIC_SCOPE.md)。
+- 原书文字/插图/书页图/PDF/EPUB、附加编者资料及第三方组件**不纳入 MIT**；权利归属、公开决策与第三方许可见 [`NOTICE.md`](NOTICE.md)、[`PROVENANCE.md`](PROVENANCE.md)、[`PUBLIC_SCOPE.md`](PUBLIC_SCOPE.md)。第三方组件、模型与打包资源的逐文件许可物料表见 [`THIRD_PARTY_MANIFEST.md`](THIRD_PARTY_MANIFEST.md) 与 [`THIRD_PARTY_MANIFEST.json`](THIRD_PARTY_MANIFEST.json)（随包许可文本在 `site/licenses/` 等）。
 - 使用或再分发前请按各类资源的实际许可与权利状态确认；MIT 不表示已取得原书或第三方内容的授权。
 
 ## 内容来源与范围
@@ -162,6 +162,8 @@ python work/test_ai.py http://127.0.0.1:18859/     # 基础版 / AI 完整版能
 python work/test_model_integrity.py                # 仅本地有模型时：同长损坏、离线安装/重启、失败清理与修复重试实测（自起本地服务）
 python work/test_privacy.py http://127.0.0.1:18859/  # 书房数据与隐私：说明面板、清除前导出、清离线/清书房边界、多标签页防回写、重开浏览器
 python work/test_backup.py http://127.0.0.1:18859/    # 备份读取校验：往返/合并/撤销、旧版兼容、错误样本拒绝、超限、配额不足回滚
+python work/check_licenses.py                         # 第三方组件与打包资源反向核对：逐文件摘要、通知文本、credits 引用与依赖归类
+python work/test_licenses.py                          # 许可物料反向核对负例：缺通知、篡改、未登记 WASM/JS、credits/依赖漏项
 # 或一并执行：bash src/verify.sh http://127.0.0.1:18859/
 ```
 

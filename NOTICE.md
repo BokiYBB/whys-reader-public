@@ -19,20 +19,23 @@
   其中术语释义部分节选自中文维基百科 2023-11 快照，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供，再分发时需保留署名与相同方式共享说明；
   其余资料归各原作者/来源机构，引用与链接不构成再授权。详见 `PROVENANCE.md`。
 
-## 3. 第三方组件与资源
+## 3. 第三方组件、模型与打包资源（P1-09 逐项核对）
 
-以下组件/资源保留各自许可，不纳入本项目 MIT 授权；具体条款以随附许可文本或上游发布为准：
+以下组件/资源保留各自许可，不纳入本项目 MIT 授权。逐文件物料表（路径、字节数、SHA-256、版本、上游来源、修改说明与通知文件）见根目录 [`THIRD_PARTY_MANIFEST.json`](THIRD_PARTY_MANIFEST.json) 与 [`THIRD_PARTY_MANIFEST.md`](THIRD_PARTY_MANIFEST.md)；随包许可文本集中在 `site/licenses/` 及已有通知文件。
 
-| 组件/资源 | 许可 | 现有许可文本 / 说明 |
-| --- | --- | --- |
-| 霞鹜文楷等字体资源 | SIL Open Font License 1.1 | `data/OFL.txt`、`site/OFL.txt` |
-| pinyin-pro | MIT | `site/pinyin-license.txt` |
-| KaTeX | MIT | `site/credits.txt` |
-| Wllama | MIT | `site/ai/LICENSE.txt`、`site/credits.txt` |
-| Qwen3-1.7B | Apache-2.0 | `site/ai/QWEN-LICENSE.txt`、`site/credits.txt` |
-| BGE-small-zh-v1.5 / ONNX weights | MIT / 上游仓库许可 | `site/credits.txt` 与对应 Hugging Face 仓库 |
-| onnxruntime-web / ONNX Runtime | MIT | `site/credits.txt` 及上游发行说明 |
-| Go（启动器构建工具链） | BSD-3-Clause | `Launcher/Go-LICENSE.txt` |
-| 其余 npm 依赖（esbuild、fflate、lunr、qrcode、node-llama-cpp 等） | 各自包许可（以包内 LICENSE 为准） | `package-lock.json` 与各包发布物 |
+| 组件/资源 | 版本 / 来源 | 许可 | 分发文件（摘要见物料表） | 随包通知文件 |
+| --- | --- | --- | --- | --- |
+| KaTeX | 0.19.1 / https://github.com/KaTeX/KaTeX | MIT | `site/katex.min.js`、`site/katex.min.css`、`site/fonts/KaTeX_*.woff2`（20 个） | `site/licenses/katex-LICENSE.txt` |
+| pinyin-pro | 3.29.5 / https://github.com/zh-lx/pinyin-pro | MIT | `site/pinyin.js` | `site/pinyin-license.txt` |
+| Wllama | 2.3.7 / https://github.com/ngxson/wllama | MIT | `site/ai/runtime.js`、`site/ai/wllama.wasm`（单线程） | `site/ai/LICENSE.txt` |
+| llama.cpp / ggml | 随 Wllama 2.3.7 编译 / https://github.com/ggml-org/llama.cpp | MIT | 内嵌于 `site/ai/wllama.wasm`，无独立文件 | `site/licenses/llama.cpp-LICENSE.txt` |
+| ONNX Runtime Web | 1.31.1 / https://github.com/microsoft/onnxruntime | MIT | `site/s/ort.wasm.min.js`、`site/s/ort-wasm-simd-threaded.js`、`.mjs`、`.wasm` | `site/licenses/onnxruntime-LICENSE.txt`、`site/licenses/onnxruntime-ThirdPartyNotices.txt` |
+| BGE-small-zh-v1.5（BAAI；Xenova ONNX 量化） | BAAI bge-small-zh-v1.5 / Xenova | MIT | `work/model_quantized.onnx`、`work/tokenizer.json`、`site/s/encoder.onnx`、`site/s/tokens.json`、`site/s/passages.i8`、`site/s/doc.i8` | `site/licenses/bge-small-zh-v1.5-LICENSE.txt` |
+| Qwen3-1.7B（Unsloth GGUF Q4_K_M） | Qwen/Qwen3-1.7B；unsloth/Qwen3-1.7B-GGUF | Apache-2.0 | `site/ai/reader.gguf`（仅 AI 完整版；Release `v2.0.1` 附件或本地放置） | `site/ai/QWEN-LICENSE.txt`、`site/licenses/qwen3-1.7b-NOTICE.txt` |
+| LXGW WenKai（霞鹜文楷） | 1.530（2026-10-18）/ https://github.com/lxgw/LxgwWenKai | OFL-1.1 | `site/book.woff2`（4,522 字形子集）、`data/font.woff2`（859 字形构建输入子集） | `site/OFL.txt`、`data/OFL.txt` |
+| Go 运行时 | 1.24.4 / https://go.dev/dl/go1.24.4/ | BSD-3-Clause | 六个 `Start-*` 启动器（由 `Launcher/start.go` 可复现构建） | `Launcher/Go-LICENSE.txt`、`site/licenses/go-LICENSE.txt` |
 
-> 完整第三方组件、模型与打包资源的逐文件许可审计在后续审查项进行；本 NOTICE 用于明确许可边界并指向现有许可文本，不改变第三方原有许可条件。
+- **仅构建期工具（未随最终分发包分发代码或二进制）**：`esbuild` 0.28.2（仅打包 `site/app.js`）；`fflate`、`lunr`、`qrcode`、`node-llama-cpp`、`@node-llama-cpp/linux-x64`（`package.json` 声明但最终分发文件不含其代码/产物）；`Launcher/build-deps.txt` 所列 Python 构建与验收依赖（PyMuPDF、numpy、onnxruntime、tokenizers、fonttools、playwright 等）。完整版本与许可见物料表 `build_tools`。
+- **核对方式**：`python work/check_licenses.py` 从仓库跟踪文件或 `--root` 解压包目录反向枚举，校验每个第三方文件的大小与 SHA-256、通知文件存在性与预期文本标记、`site/credits.txt` 对组件与通知的引用，以及 `package.json`/`package-lock.json`/`Launcher/build-deps.txt` 依赖归类；发现未登记脚本、字体、WASM、权重或原生组件即失败。该检查已接入 `src/verify.sh`。
+- **未分发/已移除项**：原 `site/credits.txt` 中的 `BGE-reranker-base` 未随最终分发包分发，已移除；本次核对未发现仍需移除的权利不明分发组件。字体子集与 ORT 加载路径修改、Qwen GGUF 量化转换均已在物料表修改说明与随包通知中注明。
+- 本核对仅依据上游许可文本、模型卡元数据与包内通知，不构成法律定性；原书与附加编者资料的权利边界仍见第 2 节、`PROVENANCE.md` 与 `PUBLIC_SCOPE.md`（P0-01 未闭环）。

@@ -7,6 +7,7 @@ url="${1:?请指定以斜杠结尾的已启动站点地址}"
 mkdir -p output/playwright
 python work/check5.py
 python work/check_text.py
+python work/check_licenses.py
 python Launcher/build.py check
 log="output/playwright/accept24.log"
 python -u work/test24.py "$url" | tee "$log"
@@ -24,3 +25,6 @@ if grep -Eq '^(FAIL|ERROR)' "$privacy"; then exit 1; fi
 backup="output/playwright/accept_backup.log"
 python -u work/test_backup.py "$url" | tee "$backup"
 if grep -Eq '^(FAIL|ERROR)' "$backup"; then exit 1; fi
+licenses="output/playwright/accept_licenses.log"
+python -u work/test_licenses.py | tee "$licenses"
+if grep -Eq '^(FAIL|ERROR)' "$licenses"; then exit 1; fi

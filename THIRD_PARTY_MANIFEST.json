@@ -1,0 +1,964 @@
+{
+  "schema": "why1980-third-party-manifest-v1",
+  "verified_at": "2026-12-17",
+  "notes": "本表按最终分发包反向枚举生成：覆盖随包分发的第三方代码、字体、WASM、模型权重、原生组件与通知文件，并单列仅构建期工具、自有代码与内容分类。原书内容与附加编者资料的权利边界见 NOTICE.md、PROVENANCE.md、PUBLIC_SCOPE.md，不属于第三方开源软件许可范围。",
+  "own": {
+    "name": "本项目自有代码与文档",
+    "license": "MIT",
+    "license_file": "LICENSE",
+    "patterns": [
+      ".gitattributes",
+      ".gitignore",
+      "LICENSE",
+      "README.md",
+      "BUILD_INPUTS.md",
+      "NOTICE.md",
+      "PROVENANCE.md",
+      "PUBLIC_SCOPE.md",
+      "IDENTITY_SCOPE.md",
+      "SNAPSHOT_AUDIT.md",
+      "先读我.txt",
+      "package.json",
+      "package-lock.json",
+      "Mac-*.command",
+      "THIRD_PARTY_MANIFEST.json",
+      "THIRD_PARTY_MANIFEST.md",
+      ".github/*",
+      "src/*",
+      "Launcher/start.go",
+      "Launcher/build.py",
+      "Launcher/build-deps.txt",
+      "Launcher/launcher-build.json",
+      "Launcher/symlinks.json",
+      "Launcher/BUILD_RECORD.md",
+      "Launcher/project.sha256",
+      "work/check5.py",
+      "work/check_text.py",
+      "work/test*.py",
+      "work/check_licenses.py",
+      "work/passage-lock.json",
+      "work/esbuild-win/package.json",
+      "work/esbuild-win/package-lock.json",
+      "data/get.py",
+      "data/mobile.py",
+      "site/app.js",
+      "site/style.css",
+      "site/sw.js",
+      "site/app.webmanifest",
+      "site/index.html",
+      "site/reader-*.html",
+      "site/icon.svg",
+      "site/icon*.png",
+      "site/assets.json",
+      "site/checks.json",
+      "site/sizes.json",
+      "site/books.json",
+      "site/credits.txt",
+      "site/ai/answer.js",
+      "site/ai/integrity.js",
+      "site/s/worker.js"
+    ],
+    "note": "自有代码与文档按根目录 LICENSE（MIT）提供；site/app.js 为自有前端打包产物，第三方 KaTeX/pinyin-pro 以站点全局脚本方式加载，未把其代码打入 app.js。"
+  },
+  "content": {
+    "buckets": [
+      {
+        "name": "原书内容、衍生页面与附加编者资料（book_content）",
+        "patterns": [
+          "data/*.pdf",
+          "data/book.txt",
+          "data/concepts.txt",
+          "data/editions.txt",
+          "data/evidence.json",
+          "data/evidence.txt",
+          "data/science.json",
+          "data/science.txt",
+          "data/sources.json",
+          "data/updates.txt",
+          "data/meta.json",
+          "data/refs.json",
+          "data/idx",
+          "data/tree",
+          "data/legacy/*",
+          "work/companion.json",
+          "site/books/*",
+          "site/plates/*",
+          "site/clips/*",
+          "site/vol/*",
+          "site/[0-9]*/*",
+          "site/terms.json",
+          "site/book.json",
+          "site/cards.json",
+          "site/clips.json",
+          "site/coverage.json",
+          "site/body-index.json",
+          "site/s/refs.json"
+        ],
+        "note": "原书文字/插图/书页/PDF/EPUB 版权归原权利人（P0-01）；旧版编者资料与维基节选（CC BY-SA 4.0）等见 NOTICE.md/PROVENANCE.md（P1-10）。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "katex",
+      "name": "KaTeX",
+      "credit_name": "KaTeX",
+      "version": "0.19.1",
+      "license": "MIT",
+      "upstream": [
+        "https://github.com/KaTeX/KaTeX"
+      ],
+      "copyright": "Copyright (c) 2013-2020 Khan Academy and other contributors",
+      "license_basis": "npm katex@0.19.1（node_modules/katex/LICENSE；package-lock.json 锁定版本），dist 文件与本仓库逐字节一致。",
+      "modifications": "无；site/katex.min.js、site/katex.min.css 与 npm dist 文件一致；20 个 KaTeX_*.woff2 字体随包分发。",
+      "source_packages": [
+        {
+          "ecosystem": "npm",
+          "name": "katex",
+          "version": "0.19.1"
+        }
+      ],
+      "files": [
+        {
+          "path": "site/katex.min.js",
+          "size": 273081,
+          "sha256": "fa140498b8cfc8302cbe5e7cb1bdbc1f952bc38b3fa258ede09e73edbf9a74bc",
+          "role": "runtime JS（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/katex.min.css",
+          "size": 24793,
+          "sha256": "00e0b094171b07f58422075f469b4feac2b2f7bce1aeec943c08da4d697f4dcf",
+          "role": "样式（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_AMS-Regular.woff2",
+          "size": 28076,
+          "sha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Caligraphic-Bold.woff2",
+          "size": 6912,
+          "sha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Caligraphic-Regular.woff2",
+          "size": 6908,
+          "sha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Fraktur-Bold.woff2",
+          "size": 11348,
+          "sha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Fraktur-Regular.woff2",
+          "size": 11316,
+          "sha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Main-Bold.woff2",
+          "size": 25324,
+          "sha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Main-BoldItalic.woff2",
+          "size": 16780,
+          "sha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Main-Italic.woff2",
+          "size": 16988,
+          "sha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Main-Regular.woff2",
+          "size": 26272,
+          "sha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Math-BoldItalic.woff2",
+          "size": 16400,
+          "sha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Math-Italic.woff2",
+          "size": 16440,
+          "sha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_SansSerif-Bold.woff2",
+          "size": 12216,
+          "sha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_SansSerif-Italic.woff2",
+          "size": 12028,
+          "sha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_SansSerif-Regular.woff2",
+          "size": 10344,
+          "sha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Script-Regular.woff2",
+          "size": 9644,
+          "sha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Size1-Regular.woff2",
+          "size": 5468,
+          "sha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Size2-Regular.woff2",
+          "size": 5208,
+          "sha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Size3-Regular.woff2",
+          "size": 3624,
+          "sha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Size4-Regular.woff2",
+          "size": 4928,
+          "sha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        },
+        {
+          "path": "site/fonts/KaTeX_Typewriter-Regular.woff2",
+          "size": 13568,
+          "sha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
+          "role": "KaTeX 数学字体（与 npm katex@0.19.1 一致）"
+        }
+      ],
+      "notices": [
+        {
+          "path": "site/licenses/katex-LICENSE.txt",
+          "size": 1107,
+          "sha256": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
+          "marker": "Permission is hereby granted"
+        }
+      ]
+    },
+    {
+      "id": "pinyin-pro",
+      "name": "pinyin-pro",
+      "credit_name": "pinyin-pro",
+      "version": "3.29.5",
+      "license": "MIT",
+      "upstream": [
+        "https://github.com/zh-lx/pinyin-pro"
+      ],
+      "copyright": "Copyright (c) 2022-present zh-lx",
+      "license_basis": "npm pinyin-pro@3.29.5（node_modules/pinyin-pro/LICENSE；package-lock.json 锁定版本），dist/index.js 与本仓库逐字节一致。",
+      "modifications": "无；site/pinyin.js 与 npm pinyin-pro@3.29.5 的 dist/index.js 逐字节一致。",
+      "source_packages": [
+        {
+          "ecosystem": "npm",
+          "name": "pinyin-pro",
+          "version": "3.29.5"
+        }
+      ],
+      "files": [
+        {
+          "path": "site/pinyin.js",
+          "size": 325698,
+          "sha256": "a488173470768ace074c3c4fffbb880e83523b3aa9598a8147c930e7f2d5c7dc",
+          "role": "runtime JS（与 npm pinyin-pro@3.29.5 一致）"
+        }
+      ],
+      "notices": [
+        {
+          "path": "site/pinyin-license.txt",
+          "size": 1070,
+          "sha256": "824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2",
+          "marker": "Copyright (c) 2022-present zh-lx"
+        }
+      ]
+    },
+    {
+      "id": "wllama",
+      "name": "Wllama",
+      "credit_name": "Wllama",
+      "version": "2.3.7",
+      "license": "MIT",
+      "upstream": [
+        "https://github.com/ngxson/wllama"
+      ],
+      "copyright": "Copyright (c) 2024 Xuan Son NGUYEN",
+      "license_basis": "npm @wllama/wllama@2.3.7（node_modules/@wllama/wllama/LICENCE；package-lock.json 锁定版本），esm/index.js 与 esm/single-thread/wllama.wasm 与本仓库逐字节一致。",
+      "modifications": "无；runtime.js 与 npm esm/index.js 一致，wllama.wasm 与 npm esm/single-thread/wllama.wasm 一致；WASM 内含 llama.cpp/ggml 代码（见 llama.cpp 组件）。",
+      "source_packages": [
+        {
+          "ecosystem": "npm",
+          "name": "@wllama/wllama",
+          "version": "2.3.7"
+        }
+      ],
+      "files": [
+        {
+          "path": "site/ai/runtime.js",
+          "size": 273525,
+          "sha256": "1a4c0b01578eeaf6b10ab290037d34fa727b362bb27bd6a60bfa5786c8d160fc",
+          "role": "Wllama 运行时（与 npm esm/index.js 一致）"
+        },
+        {
+          "path": "site/ai/wllama.wasm",
+          "size": 2158740,
+          "sha256": "529c780d43cb57cb9ac7ef4c42e16463afb0b2dec4ecaae9a6df8179c435fd71",
+          "role": "Wllama 单线程 WASM（内含 llama.cpp/ggml）"
+        }
+      ],
+      "notices": [
+        {
+          "path": "site/ai/LICENSE.txt",
+          "size": 1071,
+          "sha256": "5866e3bd7e3cbd3f7c8bea6efd8a1e7fa7cc8de68c30f428aff7c6584a0fb720",
+          "marker": "Copyright (c) 2024 Xuan Son NGUYEN"
+        }
+      ]
+    },
+    {
+      "id": "llama.cpp",
+      "name": "llama.cpp / ggml",
+      "credit_name": "llama.cpp",
+      "version": "bundled in Wllama 2.3.7",
+      "license": "MIT",
+      "upstream": [
+        "https://github.com/ggml-org/llama.cpp"
+      ],
+      "copyright": "Copyright (c) 2023-2026 The ggml authors",
+      "license_basis": "Wllama 2.3.7 以上游 llama.cpp 子模块编译 WASM；许可文本取自 ggml-org/llama.cpp 提交 26c4f74c721af944961d61e71f27a9ad41021027（2026-12-17 获取）。",
+      "modifications": "随 Wllama 2.3.7 编译进 site/ai/wllama.wasm，无独立分发文件。",
+      "files": [],
+      "files_note": "无独立文件，代码内嵌于 site/ai/wllama.wasm（由 Wllama 2.3.7 编译）",
+      "notices": [
+        {
+          "path": "site/licenses/llama.cpp-LICENSE.txt",
+          "size": 1078,
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "marker": "Copyright (c) 2023-2026 The ggml authors"
+        }
+      ]
+    },
+    {
+      "id": "onnxruntime-web",
+      "name": "ONNX Runtime Web",
+      "credit_name": "ONNX Runtime Web",
+      "version": "1.31.1",
+      "license": "MIT",
+      "upstream": [
+        "https://github.com/microsoft/onnxruntime"
+      ],
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "license_basis": "npm onnxruntime-web@1.31.1（package-lock.json 锁定版本）；许可与第三方通知取自 microsoft/onnxruntime v1.31.1 标签的 LICENSE 与 ThirdPartyNotices.txt（2026-12-17 获取）。npm 包未随附 LICENSE，已补入 site/licenses。",
+      "modifications": "site/s/ort.wasm.min.js 基于 npm dist/ort.wasm.min.js，仅把加载的 WASM 文件名 ort-wasm-simd-threaded.mjs 改为 ort-wasm-simd-threaded.js（其余字节一致）；site/s/ort-wasm-simd-threaded.js 是 npm 同名 .mjs 文件的 .js 扩展名副本；.mjs 与 .wasm 与 npm 文件一致。",
+      "source_packages": [
+        {
+          "ecosystem": "npm",
+          "name": "onnxruntime-web",
+          "version": "1.31.1"
+        }
+      ],
+      "files": [
+        {
+          "path": "site/s/ort.wasm.min.js",
+          "size": 53795,
+          "sha256": "e5310832b48a72d6b82dadb26f659cfcdbe0e42fb4446f7299adc2044467e7b5",
+          "role": "ONNX Runtime Web 运行时（加载路径修改一处）"
+        },
+        {
+          "path": "site/s/ort-wasm-simd-threaded.js",
+          "size": 24738,
+          "sha256": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3",
+          "role": "WASM 加载胶水（npm .mjs 的 .js 副本）"
+        },
+        {
+          "path": "site/s/ort-wasm-simd-threaded.mjs",
+          "size": 24738,
+          "sha256": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3",
+          "role": "WASM 加载胶水（与 npm 一致）"
+        },
+        {
+          "path": "site/s/ort-wasm-simd-threaded.wasm",
+          "size": 14848852,
+          "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+          "role": "ONNX Runtime SIMD WASM（与 npm 一致）"
+        }
+      ],
+      "notices": [
+        {
+          "path": "site/licenses/onnxruntime-LICENSE.txt",
+          "size": 1073,
+          "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+          "marker": "Copyright (c) Microsoft Corporation"
+        },
+        {
+          "path": "site/licenses/onnxruntime-ThirdPartyNotices.txt",
+          "size": 338088,
+          "sha256": "143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3",
+          "marker": "THIRD PARTY SOFTWARE NOTICES AND INFORMATION"
+        }
+      ]
+    },
+    {
+      "id": "bge-small-zh-v1.5",
+      "name": "BGE-small-zh-v1.5",
+      "credit_name": "BGE-small-zh-v1.5",
+      "version": "BAAI bge-small-zh-v1.5 / Xenova ONNX 量化权重",
+      "license": "MIT",
+      "upstream": [
+        "https://huggingface.co/BAAI/bge-small-zh-v1.5",
+        "https://huggingface.co/Xenova/bge-small-zh-v1.5"
+      ],
+      "copyright": "BAAI / FlagEmbedding（MIT License，Copyright (c) 2022 staoxiao；上游模型卡声明 license: mit）",
+      "license_basis": "BAAI/bge-small-zh-v1.5 模型卡声明 license: mit 并注明 FlagEmbedding is licensed under the MIT License；Xenova/bge-small-zh-v1.5 为 BAAI 模型的 ONNX 权重转换（base_model: BAAI/bge-small-zh-v1.5）。2026-12-17 核对。",
+      "modifications": "work/model_quantized.onnx 为 BGE-small-zh-v1.5 的 ONNX 量化权重（与 site/s/encoder.onnx 逐字节一致）；site/s/tokens.json 为分词器派生的字符映射；site/s/passages.i8、site/s/doc.i8 为使用该模型/分词器生成的向量索引派生数据。",
+      "files": [
+        {
+          "path": "work/model_quantized.onnx",
+          "size": 24010842,
+          "sha256": "15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc",
+          "role": "BGE-small-zh-v1.5 ONNX 量化权重（构建输入）"
+        },
+        {
+          "path": "work/tokenizer.json",
+          "size": 439125,
+          "sha256": "48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26",
+          "role": "配套分词器（构建输入）"
+        },
+        {
+          "path": "site/s/encoder.onnx",
+          "size": 24010842,
+          "sha256": "15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc",
+          "role": "站点推理权重（与 work/model_quantized.onnx 一致）"
+        },
+        {
+          "path": "site/s/tokens.json",
+          "size": 267459,
+          "sha256": "80cc75a8d002cf1e11a363376f5e3b5445d0f749ccd83f36ac3e7c9a64679646",
+          "role": "分词映射派生数据"
+        },
+        {
+          "path": "site/s/passages.i8",
+          "size": 12436480,
+          "sha256": "8b9e607dfd29a3a44e71e3240046a214e5b327d5921ca2dca65580d944c69211",
+          "role": "段落向量索引派生数据"
+        },
+        {
+          "path": "site/s/doc.i8",
+          "size": 1539584,
+          "sha256": "0de775a10cabf7b56f46a7e73f4111c49a53d3a0185ec44629ba10fc41ee2cd0",
+          "role": "文档向量索引派生数据"
+        }
+      ],
+      "notices": [
+        {
+          "path": "site/licenses/bge-small-zh-v1.5-LICENSE.txt",
+          "size": 1655,
+          "sha256": "93982d861ebce9dc58501089ca5e1519fa5be9e5bcee62143c53a57983e8c10e",
+          "marker": "Copyright (c) 2022 staoxiao"
+        }
+      ]
+    },
+    {
+      "id": "qwen3-1.7b",
+      "name": "Qwen3-1.7B",
+      "credit_name": "Qwen3-1.7B",
+      "version": "Qwen3-1.7B GGUF Q4_K_M（Unsloth 量化）",
+      "license": "Apache-2.0",
+      "upstream": [
+        "https://huggingface.co/Qwen/Qwen3-1.7B",
+        "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF"
+      ],
+      "copyright": "Copyright 2024 Alibaba Cloud",
+      "license_basis": "Qwen/Qwen3-1.7B 模型卡声明 license: apache-2.0，LICENSE 与 site/ai/QWEN-LICENSE.txt 逐字节一致；unsloth/Qwen3-1.7B-GGUF 声明 base_model: Qwen/Qwen3-1.7B、license: apache-2.0。GGUF 元数据 general.quantized_by=Unsloth、general.file_type=15（Q4_K_M）、general.quantization_version=2。",
+      "modifications": "site/ai/reader.gguf 为 Qwen3-1.7B 的 GGUF 量化转换版本（非原始 BF16 权重），由 Unsloth 量化；来源与修改声明见 site/licenses/qwen3-1.7b-NOTICE.txt。该文件仅随 AI 完整版（私有 Release v2.0.1 附件或本地放置）分发。",
+      "files": [
+        {
+          "path": "site/ai/reader.gguf",
+          "size": 1107409472,
+          "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+          "role": "Qwen3-1.7B GGUF 模型（AI 完整版可选；Release v2.0.1 附件）",
+          "required": false,
+          "edition": "ai"
+        }
+      ],
+      "notices": [
+        {
+          "path": "site/ai/QWEN-LICENSE.txt",
+          "size": 11343,
+          "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "marker": "Copyright 2024 Alibaba Cloud"
+        },
+        {
+          "path": "site/licenses/qwen3-1.7b-NOTICE.txt",
+          "size": 820,
+          "sha256": "4daf5250a79b9c375b94e7d3c07171c264a896f66dec7316d1e67165472113bd",
+          "marker": "general.quantized_by=Unsloth"
+        }
+      ]
+    },
+    {
+      "id": "lxgw-wenkai",
+      "name": "LXGW WenKai（霞鹜文楷）",
+      "credit_name": "LXGW WenKai",
+      "version": "1.530（2026-10-18）",
+      "license": "OFL-1.1",
+      "upstream": [
+        "https://github.com/lxgw/LxgwWenKai"
+      ],
+      "copyright": "Copyright 2021-2026 LXGW（保留名称 霞鹜/霞鶩/落霞孤鹜/落霞孤鶩/LXGW）；Copyright 2020 The Klee Project Authors",
+      "license_basis": "上游 OFL 1.1 文本随包分发（site/OFL.txt 与 data/OFL.txt 一致，含 LXGW 2018-2026 版权、保留字体名与附加许可）；字体内部 name 表显示 LXGW WenKai Version 1.530（2026-10-18）及 OFL 声明。",
+      "modifications": "子集化并转换为 WOFF2 仅作网页字体分发：site/book.woff2 含 4,522 字形供 @font-face 使用，data/font.woff2 含 859 字形（构建输入）。未提供可安装桌面字体；按上游 OFL 附加许可保留名称。",
+      "files": [
+        {
+          "path": "site/book.woff2",
+          "size": 1013452,
+          "sha256": "db19cec7092b9738be081c94ad80fe8b22b331b2cbd1dce66c338dd200002610",
+          "role": "站点网页字体（LXGW WenKai 1.530 子集，4,522 字形）"
+        },
+        {
+          "path": "data/font.woff2",
+          "size": 192288,
+          "sha256": "f79d84824fb6a1bcf6037293be1eaf656f1920368d753ba3c1d0115f3a9c25ab",
+          "role": "字体构建输入子集（859 字形）"
+        }
+      ],
+      "notices": [
+        {
+          "path": "site/OFL.txt",
+          "size": 5171,
+          "sha256": "1a25e35da1031c6c3436fde545bb9cb5aca954e9873afe510c834b8b79bd21a0",
+          "marker": "SIL OPEN FONT LICENSE Version 1.1"
+        },
+        {
+          "path": "data/OFL.txt",
+          "size": 5171,
+          "sha256": "1a25e35da1031c6c3436fde545bb9cb5aca954e9873afe510c834b8b79bd21a0",
+          "marker": "SIL OPEN FONT LICENSE Version 1.1"
+        }
+      ]
+    },
+    {
+      "id": "go",
+      "name": "Go 1.24.4 运行时",
+      "credit_name": "Go 1.24.4",
+      "version": "go1.24.4",
+      "license": "BSD-3-Clause",
+      "upstream": [
+        "https://go.dev/dl/go1.24.4/",
+        "https://github.com/golang/go"
+      ],
+      "copyright": "Copyright 2009 The Go Authors",
+      "license_basis": "Go 1.24.4 官方 LICENSE 与 Launcher/Go-LICENSE.txt、site/licenses/go-LICENSE.txt 逐字节一致（2026-12-17 核对）；由 Launcher/start.go 使用固定参数可复现构建，见 Launcher/launcher-build.json 与 BUILD_RECORD.md。",
+      "modifications": "无源码修改；按 GOOS/GOARCH 交叉编译为六个独立启动器二进制；内嵌 Go 标准库及随 Go 1.24.4 分发的 golang.org/x/{crypto,net,sys,text} vendored 包。",
+      "embedded_packages": [
+        "golang.org/x/crypto/chacha20",
+        "golang.org/x/crypto/chacha20poly1305",
+        "golang.org/x/crypto/cryptobyte",
+        "golang.org/x/crypto/internal/alias",
+        "golang.org/x/crypto/internal/poly1305",
+        "golang.org/x/net/dns/dnsmessage",
+        "golang.org/x/net/http/httpguts",
+        "golang.org/x/net/http/httpproxy",
+        "golang.org/x/net/http2/hpack",
+        "golang.org/x/net/idna",
+        "golang.org/x/sys/cpu",
+        "golang.org/x/text/secure/bidirule",
+        "golang.org/x/text/unicode/bidi",
+        "golang.org/x/text/unicode/norm"
+      ],
+      "files": [
+        {
+          "path": "Start-windows-amd64.exe",
+          "size": 6185984,
+          "sha256": "60f6cb7256114a342563235d8049cd3d9b18d0759d33b6f78a7aa3f8057ce2e0",
+          "role": "Windows amd64 启动器（Go 1.24.4）"
+        },
+        {
+          "path": "Start-windows-arm64.exe",
+          "size": 5672960,
+          "sha256": "e0c93b3e4fac0e8868a10f6b48f3765fdfc13b279818581dbfceaddee43173b5",
+          "role": "Windows arm64 启动器（Go 1.24.4）"
+        },
+        {
+          "path": "Start-linux-amd64",
+          "size": 6004920,
+          "sha256": "76555b26f4cc1ca551f2ec2e9e4772b943ea75c8919fd5043dddecb77720ba23",
+          "role": "Linux amd64 启动器（Go 1.24.4）"
+        },
+        {
+          "path": "Start-linux-arm64",
+          "size": 5636280,
+          "sha256": "db353ba8e2cc4c8c2e34184d84e64a1d3282c852e96b79a901e4119ff3c874fc",
+          "role": "Linux arm64 启动器（Go 1.24.4）"
+        },
+        {
+          "path": "Start-darwin-amd64",
+          "size": 6130816,
+          "sha256": "183e6041681581f922703202e6b9f626a41c47ef878554dcaccb437013dc472f",
+          "role": "macOS amd64 启动器（Go 1.24.4）"
+        },
+        {
+          "path": "Start-darwin-arm64",
+          "size": 5745154,
+          "sha256": "78bb885eada4189452803250bb24f65cffb452177e08216b3d6e14d34300c874",
+          "role": "macOS arm64 启动器（Go 1.24.4）"
+        }
+      ],
+      "notices": [
+        {
+          "path": "Launcher/Go-LICENSE.txt",
+          "size": 1453,
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+          "marker": "Copyright 2009 The Go Authors"
+        },
+        {
+          "path": "site/licenses/go-LICENSE.txt",
+          "size": 1453,
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+          "marker": "Copyright 2009 The Go Authors"
+        }
+      ]
+    }
+  ],
+  "build_tools": {
+    "npm": [
+      {
+        "name": "@node-llama-cpp/linux-x64",
+        "version": "3.22.3",
+        "license": "MIT",
+        "note": "package.json 声明；最终分发文件中不含其代码/产物"
+      },
+      {
+        "name": "esbuild",
+        "version": "0.28.2",
+        "license": "MIT",
+        "note": "仅构建期：打包 site/app.js（src/build.sh）"
+      },
+      {
+        "name": "fflate",
+        "version": "0.8.4",
+        "license": "MIT",
+        "note": "package.json 声明；最终分发文件中不含其代码/产物"
+      },
+      {
+        "name": "lunr",
+        "version": "2.3.9",
+        "license": "MIT",
+        "note": "package.json 声明；最终分发文件中不含其代码/产物"
+      },
+      {
+        "name": "node-llama-cpp",
+        "version": "3.22.3",
+        "license": "MIT",
+        "note": "package.json 声明；最终分发文件中不含其代码/产物"
+      },
+      {
+        "name": "qrcode",
+        "version": "1.5.4",
+        "license": "MIT",
+        "note": "package.json 声明；最终分发文件中不含其代码/产物"
+      }
+    ],
+    "python": [
+      {
+        "name": "anyio",
+        "version": "4.16.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "beautifulsoup4",
+        "version": "4.15.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "brotli",
+        "version": "1.2.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "certifi",
+        "version": "2026.11.20",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "charset-normalizer",
+        "version": "3.5.3",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "click",
+        "version": "8.5.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "cloudpickle",
+        "version": "3.1.3",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "coloredlogs",
+        "version": "15.0.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "duckdb",
+        "version": "2.0.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "filelock",
+        "version": "4.5.3",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "flatbuffers",
+        "version": "26.12.11",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "fonttools",
+        "version": "4.69.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "fsspec",
+        "version": "2026.9.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "greenlet",
+        "version": "3.5.6",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "h11",
+        "version": "0.16.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "hf-xet",
+        "version": "1.8.2",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "httpcore",
+        "version": "1.0.9",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "httpcore2",
+        "version": "2.18.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "httpx",
+        "version": "0.29.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "httpx2",
+        "version": "2.18.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "huggingface-hub",
+        "version": "2.7.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "humanfriendly",
+        "version": "10.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "idna",
+        "version": "3.22",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "jieba",
+        "version": "0.42.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "joblib",
+        "version": "1.6.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "lxml",
+        "version": "6.2.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "mpmath",
+        "version": "1.3.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "narwhals",
+        "version": "2.31.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "numpy",
+        "version": "2.2.6",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "onnxruntime",
+        "version": "1.22.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "opencc",
+        "version": "1.4.2",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "opencc-python-reimplemented",
+        "version": "0.1.7",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "packaging",
+        "version": "26.4",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "pillow",
+        "version": "13.0.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "playwright",
+        "version": "1.51.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "protobuf",
+        "version": "7.37.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "pyahocorasick",
+        "version": "2.3.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "pyarrow",
+        "version": "26.0.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "pyee",
+        "version": "12.1.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "pymupdf",
+        "version": "1.25.5",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "pypinyin",
+        "version": "0.55.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "pyyaml",
+        "version": "6.0.4",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "qrcode",
+        "version": "8.2",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "rapidfuzz",
+        "version": "3.14.7",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "requests",
+        "version": "2.34.2",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "scikit-learn",
+        "version": "1.10.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "scipy",
+        "version": "1.18.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "soupsieve",
+        "version": "4.1.5",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "sympy",
+        "version": "1.14.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "threadpoolctl",
+        "version": "3.8.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "tokenizers",
+        "version": "0.23.3",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "tqdm",
+        "version": "4.70.1",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "truststore",
+        "version": "0.10.5",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "typing-extensions",
+        "version": "4.16.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      },
+      {
+        "name": "urllib3",
+        "version": "2.8.0",
+        "note": "构建/验收环境依赖，未随最终分发包分发"
+      }
+    ]
+  }
+}

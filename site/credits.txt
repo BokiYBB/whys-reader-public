@@ -1,58 +1,78 @@
-本机模型 Qwen3-1.7B · Apache 2.0 · https://huggingface.co/Qwen/Qwen3-1.7B
+十万个为什么 · 一九八〇 阅读室 —— 第三方组件与资源许可清单
 
-Wllama · MIT · ai/LICENSE.txt
+核对日期：2026-12-17
+逐文件物料表（版本、来源、字节数、SHA-256、通知文件）：仓库根目录 THIRD_PARTY_MANIFEST.json / THIRD_PARTY_MANIFEST.md（随最终分发包提供）。
 
-BGE-small-zh-v1.5 · BAAI · MIT https://huggingface.co/BAAI/bge-small-zh-v1.5
+本清单覆盖最终分发包中实际分发的第三方软件、模型、字体与打包资源。原书内容与附加编者资料的权利边界见 NOTICE.md、PROVENANCE.md、PUBLIC_SCOPE.md；本项目自有代码与文档按根目录 LICENSE（MIT）提供。以下组件保留各自许可，不纳入本项目 MIT 授权。
 
-ONNX weights · Xenova https://huggingface.co/Xenova/bge-small-zh-v1.5
+一、随包分发的第三方组件
 
-ONNX Runtime Web · Microsoft · MIT https://github.com/microsoft/onnxruntime/blob/main/LICENSE
+1. KaTeX 0.19.1 —— MIT —— https://github.com/KaTeX/KaTeX
+   分发文件：site/katex.min.js、site/katex.min.css、site/fonts/KaTeX_*.woff2（20 个字体文件）
+   版权：Copyright (c) 2013-2020 Khan Academy and other contributors
+   许可全文：licenses/katex-LICENSE.txt
+   修改：无（与 npm katex@0.19.1 的 dist 文件逐字节一致）。
 
-BGE-reranker-base · BAAI https://huggingface.co/BAAI/bge-reranker-base
+2. pinyin-pro 3.29.5 —— MIT —— https://github.com/zh-lx/pinyin-pro
+   分发文件：site/pinyin.js
+   版权：Copyright (c) 2022-present zh-lx
+   许可全文：pinyin-license.txt
+   修改：无（与 npm pinyin-pro@3.29.5 的 dist/index.js 逐字节一致）。
 
-katex
-The MIT License (MIT)
+3. Wllama 2.3.7 —— MIT —— https://github.com/ngxson/wllama
+   分发文件：site/ai/runtime.js、site/ai/wllama.wasm（单线程构建）
+   版权：Copyright (c) 2024 Xuan Son NGUYEN
+   许可全文：ai/LICENSE.txt
+   修改：无（与 npm @wllama/wllama@2.3.7 的 esm/index.js 和 esm/single-thread/wllama.wasm 逐字节一致）。
+   说明：wllama.wasm 内含 llama.cpp / ggml 代码（见第 4 项）。
 
-Copyright (c) 2013-2020 Khan Academy and other contributors
+4. llama.cpp / ggml（由 Wllama WASM 内含）—— MIT —— https://github.com/ggml-org/llama.cpp
+   分发形式：编译进 site/ai/wllama.wasm，无独立脚本文件
+   版权：Copyright (c) 2023-2026 The ggml authors
+   许可全文：licenses/llama.cpp-LICENSE.txt
+   核对依据：Wllama 2.3.7 的上游子模块为 llama.cpp；MIT 许可文本取自 ggml-org/llama.cpp 提交 26c4f74c721af944961d61e71f27a9ad41021027（2026-12-17）。
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+5. ONNX Runtime Web 1.31.1 —— MIT —— https://github.com/microsoft/onnxruntime
+   分发文件：site/s/ort.wasm.min.js、site/s/ort-wasm-simd-threaded.js、site/s/ort-wasm-simd-threaded.mjs、site/s/ort-wasm-simd-threaded.wasm
+   版权：Copyright (c) Microsoft Corporation
+   许可全文：licenses/onnxruntime-LICENSE.txt
+   第三方通知：licenses/onnxruntime-ThirdPartyNotices.txt
+   修改：site/s/ort.wasm.min.js 由 npm onnxruntime-web@1.31.1 的 dist/ort.wasm.min.js 修改一处加载路径，将 WASM 模块文件名 ort-wasm-simd-threaded.mjs 改为 ort-wasm-simd-threaded.js，其余字节一致；site/s/ort-wasm-simd-threaded.js 是 npm 同名 .mjs 文件的 .js 扩展名副本；site/s/ort-wasm-simd-threaded.mjs 与 .wasm 与 npm 1.31.1 文件一致。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+6. BGE-small-zh-v1.5（BAAI；ONNX 量化权重由 Xenova 转换）—— MIT
+   https://huggingface.co/BAAI/bge-small-zh-v1.5 ；https://huggingface.co/Xenova/bge-small-zh-v1.5
+   分发/构建输入文件：work/model_quantized.onnx、work/tokenizer.json、site/s/encoder.onnx（与前者逐字节一致）、site/s/tokens.json（分词映射派生）、site/s/passages.i8、site/s/doc.i8（由模型与分词器生成的向量索引派生）
+   版权与许可依据：上游模型卡声明 license: mit，并注明 FlagEmbedding is licensed under the MIT License；Xenova 仓库为 BAAI 模型的 ONNX 转换权重（base_model: BAAI/bge-small-zh-v1.5）。
+   许可全文：licenses/bge-small-zh-v1.5-LICENSE.txt
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+7. Qwen3-1.7B（GGUF 量化版由 Unsloth 转换）—— Apache-2.0
+   https://huggingface.co/Qwen/Qwen3-1.7B ；https://huggingface.co/unsloth/Qwen3-1.7B-GGUF
+   分发文件：site/ai/reader.gguf（仅 AI 完整版；Q4_K_M，GGUF 元数据 general.quantized_by=Unsloth）
+   版权：Copyright 2024 Alibaba Cloud
+   许可全文：ai/QWEN-LICENSE.txt
+   来源与修改声明：licenses/qwen3-1.7b-NOTICE.txt
 
+8. LXGW WenKai（霞鹜文楷）Version 1.530 —— SIL Open Font License 1.1
+   https://github.com/lxgw/LxgwWenKai
+   分发/输入文件：site/book.woff2（4,522 字形，站点 @font-face 网页字体）、data/font.woff2（859 字形，构建输入）
+   版权与保留字体名：Copyright 2021-2026 LXGW（保留名称“霞鹜”“霞鶩”“落霞孤鹜”“落霞孤鶩”“LXGW”）；Copyright 2020 The Klee Project Authors（详见 OFL.txt）
+   许可全文：OFL.txt、data/OFL.txt
+   修改：由 LXGW WenKai Version 1.530（2026-10-18）子集化为 WOFF2，仅作网页字体分发，不提供可安装桌面字体；按上游 OFL 附加许可保留字体名称。
 
-pinyin-pro
-MIT License
+9. Go 1.24.4 运行时（由 Launcher/start.go 编译进六个预编译启动器）—— BSD-3-Clause
+   https://go.dev/dl/go1.24.4/
+   分发文件：Start-windows-amd64.exe、Start-windows-arm64.exe、Start-linux-amd64、Start-linux-arm64、Start-darwin-amd64、Start-darwin-arm64
+   版权：Copyright 2009 The Go Authors
+   许可全文：Launcher/Go-LICENSE.txt、licenses/go-LICENSE.txt
+   说明：可复现构建参数与逐目标摘要见 Launcher/launcher-build.json、Launcher/BUILD_RECORD.md；内嵌 Go 标准库及其中随 Go 1.24.4 分发的 golang.org/x/{crypto,net,sys,text} 包（BSD-3-Clause，见上列许可）。
 
-Copyright (c) 2022-present zh-lx
+二、仅构建期工具（未随最终分发包分发代码或二进制）
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+- esbuild 0.28.2（MIT）：仅用于打包 site/app.js。
+- fflate 0.8.4、lunr 2.3.9、qrcode 1.5.4、node-llama-cpp 3.22.3、@node-llama-cpp/linux-x64 3.22.3：package.json 中声明，但最终分发文件中不含其代码或产物。
+- Python 构建与验收依赖（PyMuPDF、numpy、onnxruntime、tokenizers、jieba、pypinyin、fonttools、playwright 等）：版本见 Launcher/build-deps.txt，仅用于构建、转换与验收，未随最终分发包分发。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+三、原书内容与附加资料
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+- 原书正文、插图、书页图、PDF 与 EPUB：版权归原权利人，公开决策与依据见 PUBLIC_SCOPE.md、PROVENANCE.md（P0-01），不适用上述第三方软件许可。
+- 附加编者资料与维基衍生内容：权利归各原作者/来源机构；中文维基百科节选按 CC BY-SA 4.0 署名与相同方式共享（详见 NOTICE.md、PROVENANCE.md、P1-10 记录）。

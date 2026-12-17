@@ -7,9 +7,9 @@
 ## `work/` 下的必需输入
 
 - `work/model_quantized.onnx`（24,010,842 字节，SHA-256 `15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc`）
-  BGE-small-zh-v1.5 的 ONNX 量化权重（BAAI / Xenova，MIT，见 `site/credits.txt`）。`src/vectors.py` 与 `src/passages.py` 读取；`src/passages.py` 在生成段落向量前强制比对摘要。
+  BGE-small-zh-v1.5 的 ONNX 量化权重（BAAI / Xenova，MIT；许可依据与通知见 `site/credits.txt`、`site/licenses/bge-small-zh-v1.5-LICENSE.txt`、`THIRD_PARTY_MANIFEST.md`）。`src/vectors.py` 与 `src/passages.py` 读取；`src/passages.py` 在生成段落向量前强制比对摘要。
 - `work/tokenizer.json`（439,125 字节，SHA-256 `48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26`）
-  与上述模型配套的分词器。`src/vectors.py`、`src/assemble.py` 读取；`src/passages.py` 强制比对摘要。
+  与上述模型配套的分词器（BGE-small-zh-v1.5，MIT，通知同模型）。`src/vectors.py`、`src/assemble.py` 读取；`src/passages.py` 强制比对摘要。
 - `work/companion.json`（279,142 字节，SHA-256 `404546ecc6e3ec52eadf5c6240d74df0dba9769f6a248752f807a02a1d7adcf5`）
   旧版编者资料中的对读原句数据（附加资料，不改变 PDF 正文）。`src/catalog.py` 读取；权利边界见 `NOTICE.md`。
 - `work/passage-lock.json`（155 字节，SHA-256 `7d1c27472e88c444e6d4863c12db5fe422e731d5a4d1759a020265d1f1ecf3c3`）
@@ -24,6 +24,8 @@
 - `work/test_model_integrity.py`：模型完整性实测（本地可切换故障服务 + Chromium；真实 1.06GB 模型、同长损坏、离线安装/重启/修复重试；需本地有模型）。
 - `work/test_privacy.py`：本机书房数据与隐私验收（持久化 Chromium 配置；虚构笔记/草稿/冲突副本/快照的说明面板、清除前导出、清离线与清书房边界、多标签页防回写、重开浏览器、旧版无令牌数据迁移与旧令牌丢弃）。
 - `work/test_backup.py`：备份读取校验验收（正常往返/合并/撤销、旧版 v1 兼容、错误类型与缺失引用、错误口令/密文篡改、信封错误、文件与 WebDAV 超限、配额不足与快照写入失败回滚）。
+- `work/check_licenses.py`：第三方组件与打包资源物料核对（反向枚举最终包/解压目录的脚本、字体、WASM、权重与原生组件，对照 `THIRD_PARTY_MANIFEST.json` 校验逐文件摘要、通知文本、`site/credits.txt` 引用与依赖归类；`--write` 刷新物料表；已接入 `src/verify.sh`）。
+- `work/test_licenses.py`：许可物料反向核对测试（解压包目录正例、AI 版缺模型、缺通知、篡改文件、未登记 WASM/JS、credits 漏列、未归类依赖等负例；已接入 `src/verify.sh`）。
 - `work/esbuild-win/package.json`、`work/esbuild-win/package-lock.json`：锁定前端打包工具 esbuild 0.28.2。`src/build.sh` 优先使用 `work/esbuild-win/node_modules/.bin/esbuild`，否则使用根目录 `node_modules/.bin/esbuild`。
 
 ## 由构建生成、不入库的 `work/` 中间结果
@@ -34,11 +36,11 @@
 
 ## `work/` 之外的构建输入
 
-- `data/`：24 册底本 PDF、`meta.json`、`legacy/` 旧版功能资料。
+- `data/`：24 册底本 PDF、`meta.json`、`legacy/` 旧版功能资料；`data/font.woff2` 与 `data/OFL.txt` 为 LXGW WenKai 1.530 的构建输入子集与 OFL 1.1 许可文本（分发说明见 `THIRD_PARTY_MANIFEST.md`）。
 - `src/`：抽取、向量、编目、装配、段落检索、渲染、导出、打包与资源清单脚本，以及前端模块与 `math-proof.json`。
-- `package.json`、`package-lock.json`：Node 依赖声明。
+- `package.json`、`package-lock.json`：Node 依赖声明；哪些依赖进入最终分发包、哪些仅为构建期工具，见 `THIRD_PARTY_MANIFEST.md` 的组件与 `build_tools`。
 - `Launcher/`：Go 启动器源码 `start.go` 与可复现构建输入/记录（`build.py`、`launcher-build.json`，固定 Go 1.24.4，`CGO_ENABLED=0`、`-trimpath`、`-ldflags="-s -w"`；见 README 与 `Launcher/BUILD_RECORD.md`）。Go 工具链不随仓库分发：`python Launcher/build.py check` 无需 Go，重建启动器时需自备 Go 1.24.4。
 
 可选 AI 模型 `site/ai/reader.gguf` 不属于 `work/` 构建输入：不放入时 `src/assets.py` 生成基础版资源清单（不含 `ai` 组）；放入后运行 `python src/assets.py --edition ai` 生成 AI 完整版清单（必需 `site/ai/` 下的 `answer.js`、`integrity.js`、`runtime.js`、`wllama.wasm`、`reader.gguf` 与两个许可文件），并同步更新 `Launcher/project.sha256` 与重启启动器。`checks.json` 对包括模型在内的全部文件记录实际大小与 SHA-256（Release `v2.0.1` 附件模型为 1,107,409,472 字节、`b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`）；离线缓存与直接加载共用该摘要校验，总清单 `Launcher/project.sha256` 不收录未入库的模型文件本身。
 
-Python/Node 运行环境与模型从零准备流程另行说明（后续依赖文档）；本清单只界定随仓库跟踪的文件输入。
+Python/Node 运行环境与模型从零准备流程另行说明（后续依赖文档）；本清单只界定随仓库跟踪的文件输入。第三方组件、模型与打包资源的逐文件许可物料表见 `THIRD_PARTY_MANIFEST.json` / `THIRD_PARTY_MANIFEST.md`，可用 `python work/check_licenses.py` 核对。

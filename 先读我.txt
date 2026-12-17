@@ -19,6 +19,8 @@
 
 数据与隐私：书房笔记、草稿、冲突副本、恢复前快照以明文保存在本浏览器本机；共享设备或同源页面可读取，退出登录不会清除。线上部署请使用独立域名/子域。离线资源与书房数据在「我的书房」中分开清除（「离线管理 → 清除全部离线资源」只清缓存并保留书房/快照；「数据与隐私 → 清除我的书房…」先导出再单独清除书房记录与全部快照）。
 
+第三方组件与许可：逐文件物料表见 THIRD_PARTY_MANIFEST.md / THIRD_PARTY_MANIFEST.json；随包许可文本在 site/licenses/、site/OFL.txt、site/pinyin-license.txt、site/ai/LICENSE.txt、site/ai/QWEN-LICENSE.txt、site/credits.txt；可用 python work/check_licenses.py 反向核对。
+
 备份读取：加密备份上限 16 MB，恢复前会校验格式、字段与续读位置；校验或写入失败（含存储空间不足）不会改动当前书房与恢复前快照，旧版备份仍可恢复。
 
 提醒：

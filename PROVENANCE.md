@@ -50,3 +50,15 @@
 - 旧版 V9 的现代资料卡、主题延伸、对读资料、术语释义属于附加资料，不属于 1980/1992 原书正文。
 - 术语释义部分节选自中文维基百科 2023-11 快照，经繁体转简体与节选，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供；词条链接指向中文维基百科原条目与贡献者历史。公开再分发时需保留该署名与许可说明。
 - 其余资料卡与延伸阅读链接到相应机构网站，权利归各机构/原作者；引用与链接不构成对其内容的再授权。
+
+## 第三方资源来源与修改记录（P1-09）
+
+逐文件物料表见根目录 `THIRD_PARTY_MANIFEST.json` / `THIRD_PARTY_MANIFEST.md`，核对脚本 `work/check_licenses.py`；随包许可文本见 `site/licenses/`、`site/ai/LICENSE.txt`、`site/ai/QWEN-LICENSE.txt`、`site/OFL.txt`、`site/pinyin-license.txt`、`Launcher/Go-LICENSE.txt`。
+
+- **字体（LXGW WenKai 1.530）**：`site/book.woff2` 与 `data/font.woff2` 的内部 name 表显示 LXGW WenKai Version 1.530（2026-10-18）及 SIL OFL 1.1 声明；分别子集化为 4,522 / 859 字形并转为 WOFF2，仅作网页字体分发（`@font-face`），未提供可安装桌面字体；按上游保留字体名与附加许可分发，许可文本 `site/OFL.txt`、`data/OFL.txt` 与上游一致。
+- **BGE-small-zh-v1.5**：上游模型卡声明 `license: mit` 并注明 FlagEmbedding is licensed under the MIT License；`Xenova/bge-small-zh-v1.5` 为其 ONNX 权重转换（base_model: BAAI/bge-small-zh-v1.5）。`work/model_quantized.onnx` 与 `site/s/encoder.onnx` 逐字节一致（SHA-256 `15b717c3…`）；`site/s/tokens.json` 为分词映射派生，`site/s/passages.i8`、`site/s/doc.i8` 为使用该模型/分词器生成的向量索引派生数据；许可文本 `site/licenses/bge-small-zh-v1.5-LICENSE.txt`。
+- **Qwen3-1.7B GGUF**：`site/ai/reader.gguf` 的 GGUF 元数据为 `general.name=Qwen3-1.7B`、`general.quantized_by=Unsloth`、`general.repo_url=https://huggingface.co/unsloth`、`general.file_type=15`（Q4_K_M）、`general.quantization_version=2`；属 Unsloth 量化转换版本（非原始 BF16 权重）。许可 Apache-2.0（`site/ai/QWEN-LICENSE.txt` 与 Qwen/Qwen3-1.7B 上游 LICENSE 逐字节一致）；来源与修改声明见 `site/licenses/qwen3-1.7b-NOTICE.txt`。该文件不入库，仅作为 Release `v2.0.1` 附件或在本地 AI 完整版放置。
+- **ONNX Runtime Web 1.31.1**：`site/s/ort-wasm-simd-threaded.wasm` 与 npm 包一致；`site/s/ort-wasm-simd-threaded.mjs` 与 npm `.mjs` 一致，`.js` 为同内容扩展名副本；`site/s/ort.wasm.min.js` 仅在 npm `dist/ort.wasm.min.js` 上把 WASM 文件名 `.mjs` 改为 `.js`（其余字节一致）。npm 包未附 LICENSE，已从官方 v1.31.1 标签补充 `site/licenses/onnxruntime-LICENSE.txt`、`site/licenses/onnxruntime-ThirdPartyNotices.txt`。
+- **Wllama 2.3.7 / llama.cpp**：`site/ai/runtime.js` 与 npm `esm/index.js` 一致，`site/ai/wllama.wasm` 与 npm `esm/single-thread/wllama.wasm` 一致；Wllama 以上游 llama.cpp 子模块编译 WASM（MIT，ggml authors），许可文本 `site/licenses/llama.cpp-LICENSE.txt` 取自 ggml-org/llama.cpp 提交 `26c4f74c721af944961d61e71f27a9ad41021027`（2026-12-17）。
+- **KaTeX 0.19.1 / pinyin-pro 3.29.5**：`site/katex.min.js`、`site/katex.min.css`、`site/fonts/KaTeX_*.woff2` 与 npm katex@0.19.1 一致；`site/pinyin.js` 与 npm pinyin-pro@3.29.5 的 `dist/index.js` 一致。
+- **Go 1.24.4 启动器**：`Launcher/start.go` 由 Go 1.24.4 固定参数可复现构建（见 `Launcher/BUILD_RECORD.md`）；二进制内嵌 Go 标准库及随 Go 1.24.4 的 `golang.org/x/{crypto,net,sys,text}` vendored 包；`Launcher/Go-LICENSE.txt` 与 Go 官方 LICENSE 一致，另有副本 `site/licenses/go-LICENSE.txt`。

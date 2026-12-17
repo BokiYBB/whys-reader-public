@@ -1,0 +1,14 @@
+Qwen3-1.7B - Source and Modification Notice
+
+Model: Qwen3-1.7B
+Copyright 2024 Alibaba Cloud
+License: Apache License 2.0; full text in ../ai/QWEN-LICENSE.txt
+Upstream model: https://huggingface.co/Qwen/Qwen3-1.7B (license: apache-2.0)
+Converted GGUF source: https://huggingface.co/unsloth/Qwen3-1.7B-GGUF (base_model: Qwen/Qwen3-1.7B; license: apache-2.0)
+
+Distributed file: site/ai/reader.gguf (AI complete edition; Release v2.0.1 asset).
+Modification: this file is a GGUF quantized conversion of Qwen3-1.7B produced by Unsloth
+(GGUF metadata: general.name=Qwen3-1.7B, general.quantized_by=Unsloth,
+general.repo_url=https://huggingface.co/unsloth, general.file_type=15 (Q4_K_M),
+general.quantization_version=2). It is not the original BF16 weights.
+No endorsement by Alibaba Cloud / the Qwen team or Unsloth is implied.
