@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// P2-01/P2-02/P2-03 根 Node 依赖安装与打包核对：在仓库根目录 npm ci 之后运行（四平台通用，仅用 Node 标准库与已安装 esbuild）。
+// P2-01/P2-02/P2-03/P2-04 根 Node 依赖安装与打包核对：在仓库根目录 npm ci 之后运行（四平台通用，仅用 Node 标准库与已安装 esbuild）。
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -53,6 +53,12 @@ const forbidden = ['node-llama-cpp', '@node-llama-cpp', 'protobufjs', 'onnxrunti
 const lockNames = Object.keys(lock.packages || {}).filter((k) => k).map((k) => k.replace(/^node_modules\//, ''));
 const lockBad = lockNames.filter((n) => forbidden.some((f) => n === f || n.startsWith(f + '/')));
 ok('根锁文件不含实验/资源上游/未用依赖', lockBad.length === 0, lockBad.slice(0, 8).join(', ') || 'none');
+const lockResolvedBad = Object.entries(lock.packages || {}).filter(([k, v]) => k && (!String(v.resolved || '').startsWith('https://registry.npmjs.org/') || !String(v.integrity || '').startsWith('sha512-')));
+ok(
+  '根锁文件 resolved 仅默认源 registry.npmjs.org 且均带 sha512 integrity（镜像用 --registry 可选配置）',
+  lockResolvedBad.length === 0,
+  lockResolvedBad.slice(0, 5).map(([k]) => k).join(', ') || 'none'
+);
 ok(
   'node_modules 未安装 node-llama-cpp / @node-llama-cpp',
   !existsSync(path.join(nm, 'node-llama-cpp')) && !existsSync(path.join(nm, '@node-llama-cpp'))

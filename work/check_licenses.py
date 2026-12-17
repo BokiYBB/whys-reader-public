@@ -6,6 +6,7 @@ WASM、模型权重、原生组件与通知文件，对照 THIRD_PARTY_MANIFEST.
 - 每个第三方组件都有许可依据与非空通知文件，通知文件内容含预期标记且摘要一致；
 - site/credits.txt 引用了全部组件与通知文件；
 - package.json / package-lock.json 声明依赖与 Launcher/build-deps.txt 已归入分发组件或构建期工具；
+- 四份 package-lock.json（根、work/vendor、work/lab、work/esbuild-win）的 resolved 均使用默认源 registry.npmjs.org 且带 sha512 integrity（国内镜像为可选 --registry 配置）；
 - work/lab/package.json 独立实验工具包依赖登记在 build_tools.lab_npm，且不直接声明平台专用包；
 - work/vendor/package.json 静态资源上游包登记为对应分发组件的 npm 来源，版本与组件一致。
 
@@ -65,6 +66,33 @@ def parse_build_deps(root):
             name, version = line.split('==', 1)
             out.append((name.strip(), version.strip()))
     return out
+
+
+LOCK_FILES = ('package-lock.json', 'work/vendor/package-lock.json', 'work/lab/package-lock.json', 'work/esbuild-win/package-lock.json')
+DEFAULT_REGISTRY_PREFIX = 'https://registry.npmjs.org/'
+
+
+def check_lock_registry(root, errors):
+    for rel in LOCK_FILES:
+        p = root / rel
+        if not p.is_file():
+            if rel == 'package-lock.json':
+                errors.append('缺少 package-lock.json')
+            continue
+        try:
+            lock = json.loads(p.read_text(encoding='utf-8'))
+        except Exception as e:
+            errors.append('锁文件无法解析：%s：%s' % (rel, e))
+            continue
+        for k, v in (lock.get('packages') or {}).items():
+            if not k:
+                continue
+            resolved = v.get('resolved') or ''
+            if not resolved.startswith(DEFAULT_REGISTRY_PREFIX):
+                errors.append('锁文件 resolved 非默认源（应为 registry.npmjs.org，镜像通过 --registry 可选配置）：%s %s %s' % (rel, k, resolved or '(missing)'))
+            if not (v.get('integrity') or '').startswith('sha512-'):
+                errors.append('锁文件条目缺少 sha512 integrity：%s %s' % (rel, k))
+    return
 
 
 def parse_package_lock(root):
@@ -455,6 +483,8 @@ def check(root, edition='auto', use_git=True):
                 errors.append('物料表 lab_npm 列出的包不在 work/lab/package.json：%s' % name)
     elif bt_lab:
         errors.append('物料表登记了 lab_npm 但缺少 work/lab/package.json')
+
+    check_lock_registry(root, errors)
 
     if errors:
         print('FAIL 第三方许可物料核对失败（%d 项，edition=%s）：' % (len(errors), edition))

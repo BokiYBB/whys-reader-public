@@ -32,7 +32,8 @@ def build_fixture(man, dest):
     paths = ['site/credits.txt', 'package.json', 'package-lock.json', 'Launcher/build-deps.txt',
              'THIRD_PARTY_MANIFEST.json', 'THIRD_PARTY_MANIFEST.md',
              'work/lab/package.json', 'work/lab/package-lock.json',
-             'work/vendor/package.json', 'work/vendor/package-lock.json']
+             'work/vendor/package.json', 'work/vendor/package-lock.json',
+             'work/esbuild-win/package.json', 'work/esbuild-win/package-lock.json']
     for c in man['components']:
         for f in c['files']:
             if f.get('required', True):
@@ -174,6 +175,28 @@ def main():
         p.write_text(json.dumps(lk, ensure_ascii=False, indent=2), encoding='utf-8')
         rc, out = run_check(d, 'base')
         ok('静态资源上游版本与物料表不一致时失败', rc != 0 and '静态资源上游版本与物料表不一致' in out, '')
+
+        # 负例 11：锁文件 resolved 指回第三方镜像
+        d = Path(tmp) / 'lock_mirror'
+        build_fixture(man, d)
+        p = d / 'package-lock.json'
+        lk = json.loads(p.read_text(encoding='utf-8'))
+        lk['packages']['node_modules/esbuild']['resolved'] = lk['packages']['node_modules/esbuild']['resolved'].replace('registry.npmjs.org', 'registry.npmmirror.com')
+        unlink(p)
+        p.write_text(json.dumps(lk, ensure_ascii=False, indent=2), encoding='utf-8')
+        rc, out = run_check(d, 'base')
+        ok('锁文件 resolved 指向镜像时失败', rc != 0 and '锁文件 resolved 非默认源' in out, '')
+
+        # 负例 12：锁文件条目缺 integrity
+        d = Path(tmp) / 'lock_no_integrity'
+        build_fixture(man, d)
+        p = d / 'work/lab/package-lock.json'
+        lk = json.loads(p.read_text(encoding='utf-8'))
+        del lk['packages']['node_modules/node-llama-cpp']['integrity']
+        unlink(p)
+        p.write_text(json.dumps(lk, ensure_ascii=False, indent=2), encoding='utf-8')
+        rc, out = run_check(d, 'base')
+        ok('锁文件条目缺 integrity 时失败', rc != 0 and '缺少 sha512 integrity' in out, '')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     passed = sum(1 for _, c, _ in results if c)

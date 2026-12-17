@@ -24,7 +24,8 @@
 
 ```bash
 cd work/vendor
-npm ci --ignore-scripts --no-audit --no-fund    # 只安装本工具包的 22 个包，不影响根 node_modules
+npm ci --ignore-scripts --no-audit --no-fund    # 只安装本工具包的 22 个包，不影响根 node_modules（默认 registry.npmjs.org）
+# 国内镜像可选配置（不改锁文件与仓库 .npmrc）：npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmmirror.com
 cd ../..
 node work/vendor/sync.mjs                       # 按上游包重新写入 site/ 的 29 个文件
 node work/vendor/sync.mjs --check               # 只读核对：重新计算的字节与 site/ 已跟踪文件一致

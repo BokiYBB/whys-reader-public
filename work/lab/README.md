@@ -9,6 +9,8 @@ P2-01 起，`@node-llama-cpp/linux-x64` 与 `node-llama-cpp` 从根 `package.jso
 ```bash
 cd work/lab
 npm ci --no-audit --no-fund
+# 国内镜像可选配置（不改锁文件与仓库 .npmrc）：
+# npm ci --no-audit --no-fund --registry=https://registry.npmmirror.com
 ```
 
 主仓库的构建（`src/build.sh` 的 esbuild 打包）、`work/check_npm.mjs` 与 `src/verify.sh` 均不需要本目录。
