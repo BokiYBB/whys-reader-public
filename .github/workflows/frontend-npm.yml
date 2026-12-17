@@ -1,0 +1,51 @@
+name: frontend-npm
+
+on:
+  push:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'site/app.js'
+      - 'work/check_npm.mjs'
+      - 'work/lab/**'
+      - '.github/workflows/frontend-npm.yml'
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'site/app.js'
+      - 'work/check_npm.mjs'
+      - 'work/lab/**'
+      - '.github/workflows/frontend-npm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-and-pack:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x64
+          - os: ubuntu-24.04-arm
+            name: linux-arm64
+          - os: windows-latest
+            name: windows-x64
+          - os: macos-latest
+            name: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 按锁文件干净安装
+        run: npm ci --no-audit --no-fund
+      - name: 平台包检查与 esbuild 打包核对
+        run: node work/check_npm.mjs

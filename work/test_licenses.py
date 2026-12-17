@@ -30,7 +30,8 @@ def link_or_copy(src, dst):
 
 def build_fixture(man, dest):
     paths = ['site/credits.txt', 'package.json', 'package-lock.json', 'Launcher/build-deps.txt',
-             'THIRD_PARTY_MANIFEST.json', 'THIRD_PARTY_MANIFEST.md']
+             'THIRD_PARTY_MANIFEST.json', 'THIRD_PARTY_MANIFEST.md',
+             'work/lab/package.json', 'work/lab/package-lock.json']
     for c in man['components']:
         for f in c['files']:
             if f.get('required', True):
@@ -128,6 +129,28 @@ def main():
         p.write_text('not a license\n', encoding='utf-8')
         rc, out = run_check(d, 'base')
         ok('通知文件标记/sha 不符时失败', rc != 0 and '通知文件' in out, '')
+
+        # 负例 7：实验工具包直接声明平台专用包
+        d = Path(tmp) / 'lab_platform'
+        build_fixture(man, d)
+        p = d / 'work/lab/package.json'
+        pkg = json.loads(p.read_text(encoding='utf-8'))
+        pkg['dependencies']['@node-llama-cpp/linux-x64'] = '^3.22.3'
+        unlink(p)
+        p.write_text(json.dumps(pkg, ensure_ascii=False, indent=2), encoding='utf-8')
+        rc, out = run_check(d, 'base')
+        ok('实验工具包直接声明平台专用包被拒', rc != 0 and '实验工具包不应直接声明平台专用包' in out, '')
+
+        # 负例 8：实验工具包依赖未登记 lab_npm
+        d = Path(tmp) / 'lab_unlisted'
+        build_fixture(man, d)
+        mp = d / 'THIRD_PARTY_MANIFEST.json'
+        m2 = json.loads(mp.read_text(encoding='utf-8'))
+        m2.setdefault('build_tools', {})['lab_npm'] = []
+        unlink(mp)
+        mp.write_text(json.dumps(m2, ensure_ascii=False, indent=2), encoding='utf-8')
+        rc, out = run_check(d, 'base')
+        ok('实验工具包依赖未登记 lab_npm 时失败', rc != 0 and '未登记在 build_tools.lab_npm' in out, '')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     passed = sum(1 for _, c, _ in results if c)

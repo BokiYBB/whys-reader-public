@@ -59,7 +59,9 @@
       "site/s/worker.js",
       "work/check_sources.py",
       "work/test_sources.py",
-      "src/source_meta.py"
+      "src/source_meta.py",
+      "work/check_npm.mjs",
+      "work/lab/*"
     ],
     "note": "自有代码与文档按根目录 LICENSE（MIT）提供；site/app.js 为自有前端打包产物，第三方 KaTeX/pinyin-pro 以站点全局脚本方式加载，未把其代码打入 app.js。"
   },
@@ -650,12 +652,6 @@
   "build_tools": {
     "npm": [
       {
-        "name": "@node-llama-cpp/linux-x64",
-        "version": "3.22.3",
-        "license": "MIT",
-        "note": "package.json 声明；最终分发文件中不含其代码/产物"
-      },
-      {
         "name": "esbuild",
         "version": "0.28.2",
         "license": "MIT",
@@ -670,12 +666,6 @@
       {
         "name": "lunr",
         "version": "2.3.9",
-        "license": "MIT",
-        "note": "package.json 声明；最终分发文件中不含其代码/产物"
-      },
-      {
-        "name": "node-llama-cpp",
-        "version": "3.22.3",
         "license": "MIT",
         "note": "package.json 声明；最终分发文件中不含其代码/产物"
       },
@@ -961,6 +951,14 @@
         "name": "urllib3",
         "version": "2.8.0",
         "note": "构建/验收环境依赖，未随最终分发包分发"
+      }
+    ],
+    "lab_npm": [
+      {
+        "name": "node-llama-cpp",
+        "version": "3.22.3",
+        "license": "MIT",
+        "note": "仅 work/lab 独立实验工具包声明，主包不安装；平台原生包由上游按平台选择"
       }
     ]
   }

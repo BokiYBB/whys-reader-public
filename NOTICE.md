@@ -36,7 +36,7 @@
 | LXGW WenKai（霞鹜文楷） | 1.530（2026-10-18）/ https://github.com/lxgw/LxgwWenKai | OFL-1.1 | `site/book.woff2`（4,522 字形子集）、`data/font.woff2`（859 字形构建输入子集） | `site/OFL.txt`、`data/OFL.txt` |
 | Go 运行时 | 1.24.4 / https://go.dev/dl/go1.24.4/ | BSD-3-Clause | 六个 `Start-*` 启动器（由 `Launcher/start.go` 可复现构建） | `Launcher/Go-LICENSE.txt`、`site/licenses/go-LICENSE.txt` |
 
-- **仅构建期工具（未随最终分发包分发代码或二进制）**：`esbuild` 0.28.2（仅打包 `site/app.js`）；`fflate`、`lunr`、`qrcode`、`node-llama-cpp`、`@node-llama-cpp/linux-x64`（`package.json` 声明但最终分发文件不含其代码/产物）；`Launcher/build-deps.txt` 所列 Python 构建与验收依赖（PyMuPDF、numpy、onnxruntime、tokenizers、fonttools、playwright 等）。完整版本与许可见物料表 `build_tools`。
+- **仅构建期工具（未随最终分发包分发代码或二进制）**：`esbuild` 0.28.2（仅打包 `site/app.js`）；`fflate`、`lunr`、`qrcode`（`package.json` 声明但最终分发文件不含其代码/产物）；独立实验工具包 `work/lab/` 声明的 `node-llama-cpp` 3.22.3（主 `package.json` 不安装；平台原生包 `@node-llama-cpp/*` 由上游 `optionalDependencies` 按平台选择，不随主包安装、不参与构建与验收）；`Launcher/build-deps.txt` 所列 Python 构建与验收依赖（PyMuPDF、numpy、onnxruntime、tokenizers、fonttools、playwright 等）。完整版本与许可见物料表 `build_tools`。
 - **核对方式**：`python work/check_licenses.py` 从仓库跟踪文件或 `--root` 解压包目录反向枚举，校验每个第三方文件的大小与 SHA-256、通知文件存在性与预期文本标记、`site/credits.txt` 对组件与通知的引用，以及 `package.json`/`package-lock.json`/`Launcher/build-deps.txt` 依赖归类；发现未登记脚本、字体、WASM、权重或原生组件即失败。该检查已接入 `src/verify.sh`。
 - **未分发/已移除项**：原 `site/credits.txt` 中的 `BGE-reranker-base` 未随最终分发包分发，已移除；本次核对未发现仍需移除的权利不明分发组件。字体子集与 ORT 加载路径修改、Qwen GGUF 量化转换均已在物料表修改说明与随包通知中注明。
 - 本核对仅依据上游许可文本、模型卡元数据与包内通知，不构成法律定性；原书与附加编者资料的权利边界仍见第 2 节、`PROVENANCE.md` 与 `PUBLIC_SCOPE.md`（P0-01 未闭环）。

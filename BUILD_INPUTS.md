@@ -29,7 +29,9 @@
 - `work/check_sources.py`：术语词典与对读资料来源核对（仅标准库，仓库或 `--root` 独立包目录模式）：全量校验 `why1980-terms-v2` / `why1980-companion-v2` 元数据、来源类型与数量、链接生成规则、`editorial` 与 `data/concepts.txt` 对应、`site/vol/*.json` 对读条目 ID 及文档标记；已接入 `src/verify.sh`。
 - `work/test_sources.py`：来源署名实测（Playwright + core 离线包断网重载；网页三类术语与对读、关于页许可区分、独立数据文件与 `--root` 正负例；已接入 `src/verify.sh`）。
 - `work/test_serve.py`：本地只读演示服务与公开脚本卫生检查（仅标准库；启动 `src/serve.py` 验证首页/资源清单、404/405、目录不列出、路径遍历拒绝与 `site/` 无写入；核对跟踪集合不含部署与旧实验脚本、脚本与文档不含禁用沙箱参数与内部地址；已接入 `src/verify.sh`）。
+- `work/check_npm.mjs`：Node 依赖安装与打包核对（`npm ci` 后在仓库根运行，仅 Node 标准库 + 已安装 esbuild：根包/锁不含实验依赖、未安装 `node-llama-cpp`/`@node-llama-cpp`、仅当前平台 `@esbuild` 包、esbuild 版本与锁一致、按 `src/build.sh` 参数重新打包 `src/app.js` 与 `site/app.js` 逐字节一致；四平台 CI `.github/workflows/frontend-npm.yml` 调用）。
 - `work/esbuild-win/package.json`、`work/esbuild-win/package-lock.json`：锁定前端打包工具 esbuild 0.28.2。`src/build.sh` 优先使用 `work/esbuild-win/node_modules/.bin/esbuild`，否则使用根目录 `node_modules/.bin/esbuild`。
+- `work/lab/package.json`、`work/lab/package-lock.json`：独立实验工具包（只声明 `node-llama-cpp` 3.22.3，平台原生包由上游按系统/架构选择；根 `package.json`/锁文件不包含、不参与构建与验收；仅在需要旧实验时 `cd work/lab && npm ci`），说明见 `work/lab/README.md`。
 
 ## 由构建生成、不入库的 `work/` 中间结果
 

@@ -91,7 +91,7 @@ python src/manifest.py generate
 
 ## 构建
 
-依赖 Python 3（fitz/PyMuPDF、numpy、jieba、pypinyin、tokenizers、onnxruntime）与 Node（esbuild）。
+依赖 Python 3（fitz/PyMuPDF、numpy、jieba、pypinyin、tokenizers、onnxruntime）与 Node（根 `npm ci` 安装 8 个直接依赖，打包用 esbuild；旧实验的 `node-llama-cpp` 在独立 `work/lab/`，不参与构建与验收）。
 构建输入（模型、分词器、对读数据、段落基准、验收脚本）见 [`BUILD_INPUTS.md`](BUILD_INPUTS.md)；`work/articles.json`、`work/full.json`、`work/vec.npy`、`work/title.npy` 等由脚本生成，已在 `.gitignore` 中忽略，不入库。
 段落向量以 `work/passage-lock.json` 校验同输入一致性。
 
@@ -165,6 +165,14 @@ python Launcher/build.py smoke --exe <可执行文件>                 # 临时�
 - 本地演示统一用 `python src/serve.py`（默认 `http://127.0.0.1:18859/`，可用 `--port 18890` 换端口）：只读提供 `site/`，固定绑定回环地址 `127.0.0.1`、无对外监听参数，仅允许 GET/HEAD（其余请求 405），禁止目录列表，不写任何文件。
 - 验收脚本只使用本机回环地址与 Playwright 默认 Chromium（不禁用沙箱、不固定 Chrome 通道、不使用内部服务地址）。
 - 验收脚本：`python work/test_serve.py`（仅标准库，不需要已启动站点）：启动 `src/serve.py` 实测首页/资源清单 200、不存在路径 404、目录不列目录、POST/DELETE 405、路径遍历拒绝、访问前后 `site/` 无写入；并核对跟踪集合不含部署/旧实验脚本、脚本与文档不含禁用沙箱参数、内部地址与旧部署命令。已接入 `src/verify.sh`。
+
+## Node 依赖与四平台安装验证（P2-01）
+
+- 根 `package.json` / `package-lock.json` 只保留主构建与声明依赖（`esbuild`、`katex`、`pinyin-pro`、`@wllama/wllama`、`onnxruntime-web`、`fflate`、`lunr`、`qrcode` 共 8 个直接依赖，锁文件 80 个包）；原直接依赖 `@node-llama-cpp/linux-x64` 与只供旧实验的 `node-llama-cpp` 已移出，根 `npm ci` 不再强装 Linux x64 原生包或其平台变体。
+- 旧实验用的 `node-llama-cpp` 3.22.3 移入独立工具包 `work/lab/`（只声明 `node-llama-cpp`，不直接声明 `@node-llama-cpp/*`；平台原生包由上游 `optionalDependencies` 按当前系统与架构选择），仅在需要旧实验时 `cd work/lab && npm ci`；不参与构建、打包与验收。
+- 干净环境安装与打包核对：`npm ci --no-audit --no-fund && node work/check_npm.mjs`。脚本检查根 `package.json`/锁文件不含实验依赖、`node_modules` 未安装 `node-llama-cpp`/`@node-llama-cpp`、仅安装当前平台/架构的 `@esbuild` 包、`esbuild` 版本与锁文件一致，并用 esbuild API 按 `src/build.sh` 相同参数重新打包 `src/app.js` 与仓库 `site/app.js` 逐字节比对。
+- 公开库 `.github/workflows/frontend-npm.yml` 在四个 GitHub 托管 runner（`ubuntu-latest` linux-x64、`ubuntu-24.04-arm` linux-arm64、`windows-latest` windows-x64、`macos-latest` macOS）上分别执行 `npm ci --no-audit --no-fund` 与 `node work/check_npm.mjs`，记录实际安装平台包与打包输出一致性。
+- `Launcher/symlinks.json` 同步为新锁文件的 `.bin` 记录（`esbuild`、`katex`、`qrcode`）；`THIRD_PARTY_MANIFEST` 将 `node-llama-cpp` 归入 `build_tools.lab_npm`，并删除 `@node-llama-cpp/linux-x64` 的构建工具登记。
 
 ## 验收
 

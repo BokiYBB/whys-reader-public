@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// P2-01 Node 依赖安装与打包核对：在仓库根目录 npm ci 之后运行（四平台通用，仅用 Node 标准库与已安装 esbuild）。
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import esbuild from 'esbuild';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const nm = path.join(root, 'node_modules');
+const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+const lock = JSON.parse(readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
+const results = [];
+function ok(name, cond, detail = '') {
+  results.push([name, Boolean(cond)]);
+  console.log((cond ? 'PASS ' : 'FAIL ') + name + (detail ? ' :: ' + detail : ''));
+}
+function sha256(buf) {
+  return createHash('sha256').update(buf).digest('hex');
+}
+
+const deps = Object.keys(pkg.dependencies || {});
+const badDeps = deps.filter((n) => n === 'node-llama-cpp' || n.startsWith('@node-llama-cpp/'));
+ok('根 package.json 不声明 node-llama-cpp 或平台专用包', badDeps.length === 0, deps.join(', '));
+const rootLockDeps = Object.keys(lock.packages?.['']?.dependencies || {});
+ok(
+  '根 package-lock.json 根依赖与 package.json 一致',
+  rootLockDeps.length === deps.length && deps.every((n) => rootLockDeps.includes(n)),
+  `package.json ${deps.length} / lock ${rootLockDeps.length}`
+);
+ok(
+  'node_modules 未安装 node-llama-cpp / @node-llama-cpp',
+  !existsSync(path.join(nm, 'node-llama-cpp')) && !existsSync(path.join(nm, '@node-llama-cpp'))
+);
+
+const platform = `${process.platform}-${process.arch}`;
+const native = Object.entries(lock.packages || {}).filter(([k, v]) => k && (v.os || v.cpu));
+const otherNative = native.filter(([k]) => !k.startsWith('node_modules/@esbuild/'));
+ok('锁文件平台原生包仅 @esbuild 可选子包', otherNative.length === 0, otherNative.map(([k]) => k).join(', ') || 'none');
+const installedEsbuild = existsSync(path.join(nm, '@esbuild')) ? readdirSync(path.join(nm, '@esbuild')).sort() : [];
+ok(
+  '仅安装当前平台/架构的 @esbuild 原生包',
+  installedEsbuild.length === 1 && installedEsbuild[0] === platform,
+  `platform=${platform} installed=${installedEsbuild.join(',') || '(none)'}`
+);
+const esbMeta = path.join(nm, 'esbuild', 'package.json');
+const esbVersion = existsSync(esbMeta) ? JSON.parse(readFileSync(esbMeta, 'utf8')).version : '(missing)';
+const lockEsb = lock.packages?.['node_modules/esbuild']?.version;
+ok('esbuild 已安装且版本与锁文件一致', esbVersion === lockEsb, `${esbVersion} / lock ${lockEsb}`);
+
+const outDir = mkdtempSync(path.join(tmpdir(), 'why1980-npm-'));
+try {
+  const outfile = path.join(outDir, 'app.js');
+  await esbuild.build({
+    entryPoints: [path.join(root, 'src', 'app.js')],
+    bundle: true,
+    target: 'es2020',
+    external: ['./ai/answer.js'],
+    format: 'esm',
+    outfile,
+    logLevel: 'silent',
+  });
+  const built = readFileSync(outfile);
+  const shipped = readFileSync(path.join(root, 'site', 'app.js'));
+  const same = built.length === shipped.length && Buffer.compare(built, shipped) === 0;
+  ok(
+    'esbuild 重新打包 src/app.js 与 site/app.js 逐字节一致',
+    same,
+    same ? `${built.length} bytes sha256=${sha256(built)}` : `built ${built.length} bytes sha256=${sha256(built)} vs site ${shipped.length} bytes sha256=${sha256(shipped)}`
+  );
+} catch (err) {
+  ok('esbuild 重新打包 src/app.js 与 site/app.js 逐字节一致', false, err && err.message ? err.message : String(err));
+} finally {
+  rmSync(outDir, { recursive: true, force: true });
+}
+
+const passed = results.filter((r) => r[1]).length;
+console.log(`SUMMARY ${passed}/${results.length} platform=${platform} node=${process.version}`);
+process.exit(passed === results.length ? 0 : 1);

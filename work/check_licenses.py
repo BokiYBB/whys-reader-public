@@ -5,7 +5,8 @@ WASM、模型权重、原生组件与通知文件，对照 THIRD_PARTY_MANIFEST.
 - 每个第三方文件都登记了组件、字节数与 SHA-256，且没有未登记的脚本/字体/WASM/权重/原生组件；
 - 每个第三方组件都有许可依据与非空通知文件，通知文件内容含预期标记且摘要一致；
 - site/credits.txt 引用了全部组件与通知文件；
-- package.json / package-lock.json 声明依赖与 Launcher/build-deps.txt 已归入分发组件或构建期工具。
+- package.json / package-lock.json 声明依赖与 Launcher/build-deps.txt 已归入分发组件或构建期工具；
+- work/lab/package.json 独立实验工具包依赖登记在 build_tools.lab_npm，且不直接声明平台专用包。
 
 用法：
   python work/check_licenses.py                 # 校验当前仓库（git ls-files 为最终包文件集合）
@@ -79,6 +80,17 @@ def parse_package_json(root):
         return {}
     return json.loads(p.read_text(encoding='utf-8')).get('dependencies') or {}
 
+def parse_lab_package(root):
+    p = root / 'work' / 'lab' / 'package.json'
+    lock = root / 'work' / 'lab' / 'package-lock.json'
+    if not p.is_file():
+        return None, {}
+    deps = json.loads(p.read_text(encoding='utf-8')).get('dependencies') or {}
+    lp = {}
+    if lock.is_file():
+        lp = (json.loads(lock.read_text(encoding='utf-8')).get('packages') or {})
+    return deps, lp
+
 
 def render_markdown(man):
     lines = []
@@ -134,6 +146,14 @@ def render_markdown(man):
         for t in bt['npm']:
             lines.append('| `%s` | %s | %s | %s |' % (t['name'], t['version'], t.get('license', ''), t.get('note', '')))
         lines.append('')
+    if bt.get('lab_npm'):
+        lines.append('独立实验工具包 `work/lab/`（不参与主构建与验收，主 `package.json` 不安装；平台专用原生包由上游按平台选择）：')
+        lines.append('')
+        lines.append('| npm 包 | 版本 | 许可 | 说明 |')
+        lines.append('| --- | --- | --- | --- |')
+        for t in bt['lab_npm']:
+            lines.append('| `%s` | %s | %s | %s |' % (t['name'], t['version'], t.get('license', ''), t.get('note', '')))
+        lines.append('')
     if bt.get('python'):
         lines.append('Python 构建/验收依赖（名称==版本，详见 `Launcher/build-deps.txt`）：')
         lines.append('')
@@ -182,6 +202,19 @@ def refresh_manifest(root, man):
             'note': old.get('note', '仅构建期/未随最终分发包分发'),
         })
     man.setdefault('build_tools', {})['npm'] = npm_tools
+    lab_deps, lab_lock = parse_lab_package(root)
+    if lab_deps is not None:
+        lab_tools = []
+        for name in sorted(lab_deps):
+            info = lab_lock.get('node_modules/' + name) or {}
+            old = next((t for t in man.get('build_tools', {}).get('lab_npm', []) if t['name'] == name), {})
+            lab_tools.append({
+                'name': name,
+                'version': info.get('version', old.get('version', '')),
+                'license': info.get('license', old.get('license', '')),
+                'note': old.get('note', '仅 work/lab 独立实验工具包声明，主包不安装；平台原生包由上游按平台选择'),
+            })
+        man['build_tools']['lab_npm'] = lab_tools
     man['build_tools']['python'] = [
         {'name': n, 'version': v, 'note': '构建/验收环境依赖，未随最终分发包分发'}
         for n, v in parse_build_deps(root)
@@ -369,6 +402,26 @@ def check(root, edition='auto', use_git=True):
         if extra:
             errors.append('物料表列出的 Python 构建工具不在 Launcher/build-deps.txt：%s' % ', '.join('%s==%s' % x for x in extra[:5]))
 
+    lab_deps, lab_lock = parse_lab_package(root)
+    bt_lab = {t['name']: t for t in man.get('build_tools', {}).get('lab_npm', [])}
+    if lab_deps is not None:
+        for name in sorted(lab_deps):
+            if name.startswith('@node-llama-cpp/'):
+                errors.append('实验工具包不应直接声明平台专用包（应只依赖 node-llama-cpp 由上游按平台选择）：%s' % name)
+            if name not in bt_lab:
+                errors.append('work/lab/package.json 依赖未登记在 build_tools.lab_npm：%s' % name)
+            else:
+                installed = (lab_lock.get('node_modules/' + name) or {}).get('version')
+                if installed and bt_lab[name].get('version') != installed:
+                    errors.append('实验工具包版本与物料表不一致：%s lock=%s manifest=%s' % (name, installed, bt_lab[name]['version']))
+            if name in deps:
+                errors.append('实验工具包依赖不应再出现在主 package.json：%s' % name)
+        for name in sorted(bt_lab):
+            if name not in lab_deps:
+                errors.append('物料表 lab_npm 列出的包不在 work/lab/package.json：%s' % name)
+    elif bt_lab:
+        errors.append('物料表登记了 lab_npm 但缺少 work/lab/package.json')
+
     if errors:
         print('FAIL 第三方许可物料核对失败（%d 项，edition=%s）：' % (len(errors), edition))
         for e in errors[:80]:
@@ -376,9 +429,9 @@ def check(root, edition='auto', use_git=True):
         if len(errors) > 80:
             print('  ... 其余 %d 项省略' % (len(errors) - 80))
         return 1
-    print('OK: 许可物料表与最终分发文件一致（edition=%s）：组件 %d 个，第三方文件 %d 个，通知文件 %d 个，自有文件 %d 个，内容分类文件 %d 个，构建工具 npm %d 个 / Python %d 个。' % (
+    print('OK: 许可物料表与最终分发文件一致（edition=%s）：组件 %d 个，第三方文件 %d 个，通知文件 %d 个，自有文件 %d 个，内容分类文件 %d 个，构建工具 npm %d 个 / 实验工具包 %d 个 / Python %d 个。' % (
         edition, len(man.get('components', [])), counts['component'], counts['notice'], counts['own'], counts['content'],
-        len(bt_npm), len(man_py)))
+        len(bt_npm), len(bt_lab), len(man_py)))
     return 0
 
 

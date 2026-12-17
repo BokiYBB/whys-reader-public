@@ -182,12 +182,16 @@
 
 | npm 包 | 版本 | 许可 | 说明 |
 | --- | --- | --- | --- |
-| `@node-llama-cpp/linux-x64` | 3.22.3 | MIT | package.json 声明；最终分发文件中不含其代码/产物 |
 | `esbuild` | 0.28.2 | MIT | 仅构建期：打包 site/app.js（src/build.sh） |
 | `fflate` | 0.8.4 | MIT | package.json 声明；最终分发文件中不含其代码/产物 |
 | `lunr` | 2.3.9 | MIT | package.json 声明；最终分发文件中不含其代码/产物 |
-| `node-llama-cpp` | 3.22.3 | MIT | package.json 声明；最终分发文件中不含其代码/产物 |
 | `qrcode` | 1.5.4 | MIT | package.json 声明；最终分发文件中不含其代码/产物 |
+
+独立实验工具包 `work/lab/`（不参与主构建与验收，主 `package.json` 不安装；平台专用原生包由上游按平台选择）：
+
+| npm 包 | 版本 | 许可 | 说明 |
+| --- | --- | --- | --- |
+| `node-llama-cpp` | 3.22.3 | MIT | 仅 work/lab 独立实验工具包声明，主包不安装；平台原生包由上游按平台选择 |
 
 Python 构建/验收依赖（名称==版本，详见 `Launcher/build-deps.txt`）：
 
