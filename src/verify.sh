@@ -8,6 +8,7 @@ mkdir -p output/playwright
 python work/check5.py
 python work/check_text.py
 python work/check_licenses.py
+python work/check_sources.py
 python Launcher/build.py check
 log="output/playwright/accept24.log"
 python -u work/test24.py "$url" | tee "$log"
@@ -28,3 +29,6 @@ if grep -Eq '^(FAIL|ERROR)' "$backup"; then exit 1; fi
 licenses="output/playwright/accept_licenses.log"
 python -u work/test_licenses.py | tee "$licenses"
 if grep -Eq '^(FAIL|ERROR)' "$licenses"; then exit 1; fi
+sources="output/playwright/accept_sources.log"
+python -u work/test_sources.py "$url" | tee "$sources"
+if grep -Eq '^(FAIL|ERROR)' "$sources"; then exit 1; fi

@@ -64,7 +64,7 @@ python src/manifest.py generate
 
 - **现代解读**：资料卡（`data/legacy/cards.json`，171 张：原文对照、安全提醒、观点修正、数据更新、认识深化、研究进展）、
   §「对读原句」、§「词条与原文对读」（`work/companion.json`，产生 983 篇对照）、§「延伸阅读」与「本册前沿」。
-- **概念**：`site/terms.json` 共 6322 个术语，其中 2887 个带旧版释义/维基源条目链接与相关表述，其余只列出现位置（不编造释义）。
+- **概念**：`site/terms.json` 共 6,322 个术语：2,826 条释义来自中文维基百科 2023-11 快照（CC BY-SA 4.0），61 条为旧版编辑释义（项目整理，MIT，不适用 CC BY-SA），其余 3,435 个只列出现位置（不编造释义）；数据文件自带来源类型、条目 ID、贡献历史链接规则、快照、修改说明与许可。
 - **公式展示**：`src/app.js` 中的 KaTeX 公式表已恢复；`src/math-proof.json` 仅作旧稿留存，不参与正文生成。
 - **旧版元数据**：`data/legacy/book14.json`（原 14 册 1919 篇的标签、卡片、关联、主题、核查状态）、
   `data/legacy/terms14.json`、`data/legacy/cards.json`；`data/editions.txt`、`updates.txt`、`science.txt`、
@@ -79,7 +79,7 @@ python src/manifest.py generate
 | 路径 | 说明 |
 | --- | --- |
 | `data/` | 24 册原始 PDF、`meta.json`（24 册分篇书签：篇名、起始 PDF 页、标题 y 坐标）、恢复的编者资料文件、`legacy/` 旧版功能元数据 |
-| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块；`privacy.js` 定义本机个人数据范围、清除令牌与旧标签页回写保护；`manifest.py` 为总清单生成/校验工具（仅标准库）；`site/ai/integrity.js` 为离线与直接加载共用的模型摘要校验模块 |
+| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块；`privacy.js` 定义本机个人数据范围、清除令牌与旧标签页回写保护；`backup.js` 为备份读取校验；`source_meta.py` 定义术语与对读来源元数据；`manifest.py` 为总清单生成/校验工具（仅标准库）；`site/ai/integrity.js` 为离线与直接加载共用的模型摘要校验模块 |
 | `site/` | 站点产物：`vol/*.json`、`book.json`、`books.json`、`terms.json`、`cards.json`、`coverage.json`、`body-index.json`、`{0..23}/` 书页图、`plates/` 插图、`s/` 语义资源、`ai/` 可选 AI 运行时与模型（基础版清单不收录 `ai` 组）、`books/` 下载版 |
 | `work/` | 构建输入与验收工具（模型、分词器、对读数据、段落基准与验收脚本，详见 `BUILD_INPUTS.md`）；生成的中间缓存已忽略、不入库 |
 | `_archive_gpt/` | 旧 GPT 生成资料与旧脚本归档（不参与构建，也不进入站点） |
@@ -150,6 +150,15 @@ python Launcher/build.py smoke --exe <可执行文件>                 # 临时�
 - 恢复采用事务顺序：先写候选状态，再写恢复前快照；任一步失败（包括 `localStorage` 配额不足）会回滚并提示。撤销恢复前同样校验快照。
 - 验收脚本：`python work/test_backup.py <站点地址>`（已接入 `src/verify.sh`），覆盖正常往返/合并/撤销、旧版 v1 兼容、多种错误类型与缺失引用、错误口令与密文篡改、信封错误、文件/WebDAV 超限、配额不足与快照写入失败回滚。
 
+## 术语与对读资料来源（P1-10）
+
+- 数据文件自带来源元数据：`data/legacy/terms14.json` 与 `site/terms.json`（`why1980-terms-v2`，每条 `[释义, 条目ID, 出现篇目, 相关表述, 来源类型]`）；`work/companion.json`（`why1980-companion-v2`，每条 `[段落, 词, 节选, 条目ID]`，1,226 篇 1,694 条）；`site/vol/*.json` 的 `compare` 对读（1,303 条）同步带条目 ID。
+- **中文维基百科派生内容**（`wikipedia`）：2,826 条术语释义与 1,303 条站点对读节选，来自中文维基百科 2023-11 快照（`datasets/wikimedia/wikipedia` 的 `20231101.zh`），按 CC BY-SA 4.0 提供；链接规则为 `https://zh.wikipedia.org/?curid=<条目ID>`（源条目）与 `https://zh.wikipedia.org/w/index.php?curid=<条目ID>&action=history`（贡献历史）。修改说明：释义经节选、简化与繁体转简体；对读节选经节选、繁体转简体与标点清理。再分发需保留署名、修改说明与相同方式共享许可。
+- **编辑释义**（`editorial`）：61 条，逐字来自旧版 `data/concepts.txt`（63 行中另 2 条 `电磁感应`、`生物多样性` 未进入术语库）；旧记录仅说明“部分释义节选自维基”，且无生成记录。2026-12-17 与中文维基百科现行引言比对（39 个有同名条目、24 个无直接同名条目、无整句照搬）并经项目所有者确认，按项目自有编辑内容以 MIT 提供，**不适用 CC BY-SA 4.0**；核查依据见 `PROVENANCE.md`。
+- **原文术语**（`occurrence`）：其余 3,435 个仅标注出现位置，不另写释义。
+- 网页（概念弹窗、识字卡、知识地图、问答/段落概念、概念列表、对读块）与离线页面均显示来源类型与许可；关于页与 `site/credits.txt` 同步区分维基 CC BY-SA 与编辑释义 MIT。
+- 验收脚本：`python work/check_sources.py`（全量核对字段、数量、链接规则与 `concepts.txt` 对应；独立包用 `--root <目录>`），`python work/test_sources.py <站点地址>`（网页、core 离线包断网重载、独立数据文件与负例）；均已接入 `src/verify.sh`。
+
 ## 验收
 
 ```bash
@@ -164,6 +173,8 @@ python work/test_privacy.py http://127.0.0.1:18859/  # 书房数据与隐私：�
 python work/test_backup.py http://127.0.0.1:18859/    # 备份读取校验：往返/合并/撤销、旧版兼容、错误样本拒绝、超限、配额不足回滚
 python work/check_licenses.py                         # 第三方组件与打包资源反向核对：逐文件摘要、通知文本、credits 引用与依赖归类
 python work/test_licenses.py                          # 许可物料反向核对负例：缺通知、篡改、未登记 WASM/JS、credits/依赖漏项
+python work/check_sources.py                          # 术语/对读来源元数据、数量、链接规则与 concepts 对应核对
+python work/test_sources.py http://127.0.0.1:18859/     # 来源署名实测：网页三类术语与对读、core 离线断网、独立数据文件
 # 或一并执行：bash src/verify.sh http://127.0.0.1:18859/
 ```
 

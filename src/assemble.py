@@ -9,7 +9,8 @@ def write(f, obj): P(f).write_text(json.dumps(obj, ensure_ascii=False, separator
 
 a = read('work/full.json')
 b = read('data/meta.json')
-gloss = read('site/terms.json')
+gloss_doc = read('site/terms.json')
+gloss = gloss_doc['entries'] if isinstance(gloss_doc, dict) and 'entries' in gloss_doc else gloss_doc
 for d in ['vol', 's', 'documents']:
     P('site/' + d).mkdir(exist_ok=True)
 book = []

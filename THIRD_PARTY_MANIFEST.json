@@ -56,7 +56,10 @@
       "site/credits.txt",
       "site/ai/answer.js",
       "site/ai/integrity.js",
-      "site/s/worker.js"
+      "site/s/worker.js",
+      "work/check_sources.py",
+      "work/test_sources.py",
+      "src/source_meta.py"
     ],
     "note": "自有代码与文档按根目录 LICENSE（MIT）提供；site/app.js 为自有前端打包产物，第三方 KaTeX/pinyin-pro 以站点全局脚本方式加载，未把其代码打入 app.js。"
   },

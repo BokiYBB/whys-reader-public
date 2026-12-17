@@ -1769,6 +1769,35 @@ var icon = (act2, label) => '<button class="action" data-act="operations" data-v
 var hint = (s) => '<p class="hint">' + esc(s) + "</p>";
 var flex = (s) => '<div class="flex">' + s + "</div>";
 var external = (url2, text) => '<a target="_blank" rel="noopener noreferrer" href="' + esc(url2) + '">' + esc(text) + " \u2197</a>";
+var termSourceType = (w) => {
+  const t = terms[w];
+  if (!Array.isArray(t)) return "occurrence";
+  if (t[4]) return t[4];
+  return t[0] ? t[1] ? "wikipedia" : "editorial" : "occurrence";
+};
+var wikiEntryUrl = (id) => (termSources.wikipedia?.entry_url_template || "https://zh.wikipedia.org/?curid={page}").replace("{page}", String(id));
+var wikiHistoryUrl = (id) => (termSources.wikipedia?.history_url_template || "https://zh.wikipedia.org/w/index.php?curid={page}&action=history").replace(
+  "{page}",
+  String(id)
+);
+var wikiLicenseUrl = () => termSources.wikipedia?.license_url || "https://creativecommons.org/licenses/by-sa/4.0/";
+var editorialLicenseUrl = () => termSources.editorial?.license_url || "https://opensource.org/license/mit";
+var sourceBadge = (w) => {
+  const type = termSourceType(w);
+  if (type === "wikipedia") return ' <small class="hint">\uFF08\u7EF4\u57FA\u767E\u79D1 \xB7 CC BY-SA 4.0\uFF09</small>';
+  if (type === "editorial") return ' <small class="hint">\uFF08\u672C\u4E66\u7F16\u8F91\u91CA\u4E49 \xB7 MIT\uFF09</small>';
+  return "";
+};
+var sourceNote = (w) => {
+  const type = termSourceType(w);
+  if (type === "wikipedia" && terms[w][1]) {
+    const id = terms[w][1];
+    return ' <small class="hint">\u6765\u6E90\uFF1A' + external(wikiEntryUrl(id), "\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1") + " \xB7 " + external(wikiHistoryUrl(id), "\u8D21\u732E\u5386\u53F2") + " \xB7 2023-11 \u5FEB\u7167 \xB7 \u8282\u9009\u4E0E\u7E41\u7B80\u8F6C\u6362 \xB7 " + external(wikiLicenseUrl(), "CC BY-SA 4.0") + "</small>";
+  }
+  if (type === "editorial")
+    return ' <small class="hint">\u6765\u6E90\uFF1A\u672C\u4E66\u7F16\u8F91\u91CA\u4E49\uFF08\u9879\u76EE\u6574\u7406\uFF09\xB7 ' + external(editorialLicenseUrl(), "MIT") + " \xB7 \u4E0D\u9002\u7528 CC BY-SA 4.0</small>";
+  return "";
+};
 async function get(file) {
   const r = await fetch(file + "?rev=9");
   if (!r.ok || r.redirected || r.headers.get("content-type")?.includes("text/html"))
@@ -1894,6 +1923,8 @@ var clips;
 var book;
 var books;
 var terms;
+var termSources = {};
+var termSnapshot = {};
 var cards;
 var coverage;
 var assets;
@@ -2705,7 +2736,9 @@ function search(q, restore, tab = "all") {
       section(
         "terms",
         "\u6982\u5FF5",
-        items.map(([w]) => "<p>" + badge(w) + " " + esc(terms[w][0] ? clip2(terms[w][0], 42) : "\u539F\u6587\u672F\u8BED \xB7 \u51FA\u73B0\u4E8E " + terms[w][2].length + " \u7BC7") + "</p>")
+        items.map(
+          ([w]) => "<p>" + badge(w) + " " + esc(terms[w][0] ? clip2(terms[w][0], 42) : "\u539F\u6587\u672F\u8BED \xB7 \u51FA\u73B0\u4E8E " + terms[w][2].length + " \u7BC7") + (terms[w][0] ? sourceBadge(w) : "") + "</p>"
+        )
       );
     }
     if (tab2 === "all" && key2 || tab2 === "cards") {
@@ -2836,12 +2869,13 @@ function ask(focus = null, selected = "") {
             ...matchTerms(fragment).filter((t) => t.length >= 3 && !["\u4E3A\u4EC0\u4E48", "\u5404\u79CD\u5404\u6837"].includes(t))
           ])
         ].slice(0, 3);
-        ans = "<h3>\u6BB5\u843D\u4E2D\u7684\u6982\u5FF5</h3>" + words.map((t) => badge(t) + "<p>" + esc(terms[t][0] || "\u539F\u6587\u672F\u8BED\uFF0C\u89C1\u6B63\u6587\u3002") + "</p>").join("") + link(r, "\u56DE\u5230\u9009\u4E2D\u6BB5\u843D", focus);
+        ans = "<h3>\u6BB5\u843D\u4E2D\u7684\u6982\u5FF5</h3>" + words.map((t) => badge(t) + "<p>" + esc(terms[t][0] || "\u539F\u6587\u672F\u8BED\uFF0C\u89C1\u6B63\u6587\u3002") + (terms[t][0] ? sourceBadge(t) : "") + "</p>").join("") + link(r, "\u56DE\u5230\u9009\u4E2D\u6BB5\u843D", focus);
         const comparisons2 = entry.compare.filter(([n]) => n === focus);
         ans += comparisons2.map(parallelNote).join("") + r.cards.slice(0, 1).map(card).join("");
         if (!words.length && !comparisons2.length)
           ans += hint("\u6CA1\u6709\u5339\u914D\u5230\u672C\u6BB5\u8BCD\u6761\uFF0C\u53EF\u9009\u53D6\u5176\u4E2D\u4E00\u4E2A\u8BCD\u7EE7\u7EED\u641C\u7D22\u3002");
-      } else if (exact) ans = "<p>" + esc(terms[exact][0] || "\u8FD9\u662F\u539F\u6587\u4E2D\u7684\u672F\u8BED\uFF0C\u51FA\u73B0\u4E8E " + terms[exact][2].length + " \u7BC7\u3002") + "</p>" + badge(exact);
+      } else if (exact)
+        ans = "<p>" + esc(terms[exact][0] || "\u8FD9\u662F\u539F\u6587\u4E2D\u7684\u672F\u8BED\uFF0C\u51FA\u73B0\u4E8E " + terms[exact][2].length + " \u7BC7\u3002") + (terms[exact][0] ? sourceBadge(exact) : "") + "</p>" + badge(exact);
       else {
         const context = related ? last + " " + q : q;
         const words = [
@@ -2987,13 +3021,14 @@ function mapView(w = "") {
     "\u77E5\u8BC6\u5730\u56FE",
     flex(
       btn("dictionary", "\u641C\u7D22\u6982\u5FF5") + btn("graph", "\u672C\u7BC7") + btn("graph", "\u5168\u4E66", "all") + btn("bridge", "\u8DEF\u5F84") + '<button id="zin">\uFF0B</button><button id="zout">\uFF0D</button>'
-    ) + graph(w, book, terms, cur) + hint("\u62D6\u52A8\u7A7A\u767D\u5904\u5E73\u79FB\u3002\u7EFF\u8272\u4E2D\u5FC3\u662F\u5F53\u524D\u4E3B\u9898\uFF0C\u6D45\u8272\u8282\u70B9\u53EF\u7EE7\u7EED\u63A2\u7D22\uFF0C\u7C73\u9EC4\u8272\u8282\u70B9\u76F4\u8FBE\u6587\u7AE0\u3002") + (term ? "<h3>" + esc(w) + "</h3><p>" + esc(term[0] || "\u539F\u6587\u672F\u8BED \xB7 \u51FA\u73B0\u4E8E " + term[2].length + " \u7BC7") + "</p>" + btn("term", "\u6982\u5FF5\u8BE6\u60C5", w) : "") + (selected.length ? "<h3>\u5173\u8054\u7BC7\u76EE \xB7 " + selected.length + "</h3>" + selected.map((r) => link(r)).join("") : chips(cur.tags))
+    ) + graph(w, book, terms, cur) + hint("\u62D6\u52A8\u7A7A\u767D\u5904\u5E73\u79FB\u3002\u7EFF\u8272\u4E2D\u5FC3\u662F\u5F53\u524D\u4E3B\u9898\uFF0C\u6D45\u8272\u8282\u70B9\u53EF\u7EE7\u7EED\u63A2\u7D22\uFF0C\u7C73\u9EC4\u8272\u8282\u70B9\u76F4\u8FBE\u6587\u7AE0\u3002") + (term ? "<h3>" + esc(w) + "</h3><p>" + esc(term[0] || "\u539F\u6587\u672F\u8BED \xB7 \u51FA\u73B0\u4E8E " + term[2].length + " \u7BC7") + (term[0] ? sourceBadge(w) : "") + "</p>" + btn("term", "\u6982\u5FF5\u8BE6\u60C5", w) : "") + (selected.length ? "<h3>\u5173\u8054\u7BC7\u76EE \xB7 " + selected.length + "</h3>" + selected.map((r) => link(r)).join("") : chips(cur.tags))
   );
   pan($3("map"));
 }
 function termView(w) {
   const [def, id, refs, syn] = terms[w];
-  const info = id ? external("https://zh.wikipedia.org/?curid=" + id, "\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1 \xB7 \u6E90\u6761\u76EE") + "<small>\u30002023 \u5FEB\u7167\uFF0C\u8282\u9009\u4E0E\u7B80\u5316\u3000CC BY-SA</small>" : def ? "\u672C\u4E66\u7F16\u8F91\u91CA\u4E49" : "\u539F\u6587\u672F\u8BED\uFF1A\u4EC5\u6807\u6CE8\u5B83\u5728\u6B63\u6587\u4E2D\u51FA\u73B0\u7684\u4F4D\u7F6E\uFF0C\u4E0D\u53E6\u5199\u91CA\u4E49\u3002";
+  const type = termSourceType(w);
+  const info = type === "wikipedia" && id ? external(wikiEntryUrl(id), "\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1 \xB7 \u6E90\u6761\u76EE") + " \xB7 " + external(wikiHistoryUrl(id), "\u8D21\u732E\u5386\u53F2") + "<small>\u30002023-11 \u5FEB\u7167\uFF0C\u8282\u9009\u3001\u7B80\u5316\u4E0E\u7E41\u4F53\u8F6C\u7B80\u4F53\u3000" + external(wikiLicenseUrl(), "CC BY-SA 4.0") + "</small>" : type === "editorial" ? "\u672C\u4E66\u7F16\u8F91\u91CA\u4E49\uFF08\u9879\u76EE\u6574\u7406\uFF09\u3000\u6309 " + external(editorialLicenseUrl(), "MIT") + " \u63D0\u4F9B\uFF0C\u4E0D\u9002\u7528 CC BY-SA 4.0" : "\u539F\u6587\u672F\u8BED\uFF1A\u4EC5\u6807\u6CE8\u5B83\u5728\u6B63\u6587\u4E2D\u51FA\u73B0\u7684\u4F4D\u7F6E\uFF0C\u4E0D\u53E6\u5199\u91CA\u4E49\u3002";
   modal(
     "\u79D1\u5B66\u8BCD\u5178",
     '<div class="hero"><h1>' + esc(w) + "</h1><p>" + esc(pinyin(w).join(" ")) + "</p><p>" + esc(def ? def.replace(/。?$/, "\u3002") : "\u51FA\u73B0\u4E8E " + refs.length + " \u7BC7\u6B63\u6587") + "</p></div>" + hint(syn.length ? "\u76F8\u5173\u8868\u8FF0\uFF1A" + syn.join(" \xB7 ") : "") + '<div class="hint">' + info + "</div>" + flex(
@@ -3006,7 +3041,7 @@ function wordView(val) {
   const rel = Object.keys(terms).filter((t) => t.includes(w) && t.length > 1).sort((a, b) => terms[b][2].length - terms[a][2].length).slice(0, 7);
   modal(
     "\u8BC6\u5B57\u5361",
-    '<div class="bigword">' + esc(w) + '</div><p style="text-align:center;font-size:23px">' + esc(s) + '</p><div class="flex" style="justify-content:center">' + btn("newword", state.words[w] ? "\u79FB\u51FA\u751F\u5B57\u672C" : "\u52A0\u5165\u751F\u5B57\u672C", val, "main") + btn("learn", state.learned[w] ? "\u9700\u8981\u590D\u4E60" : "\u6211\u8BA4\u8BC6\u4E86", val) + "</div><h3>\u7EC4\u8BCD\u4E0E\u6982\u5FF5</h3>" + chips(rel) + (rel.length ? '<div class="panel">' + esc(terms[rel[0]][0]) + "\u3002</div>" : "") + btn("findword", "\u67E5\u627E\u8FD9\u4E2A\u5B57", w)
+    '<div class="bigword">' + esc(w) + '</div><p style="text-align:center;font-size:23px">' + esc(s) + '</p><div class="flex" style="justify-content:center">' + btn("newword", state.words[w] ? "\u79FB\u51FA\u751F\u5B57\u672C" : "\u52A0\u5165\u751F\u5B57\u672C", val, "main") + btn("learn", state.learned[w] ? "\u9700\u8981\u590D\u4E60" : "\u6211\u8BA4\u8BC6\u4E86", val) + "</div><h3>\u7EC4\u8BCD\u4E0E\u6982\u5FF5</h3>" + chips(rel) + (rel.length ? '<div class="panel">' + esc(terms[rel[0]][0]) + "\u3002" + sourceNote(rel[0]) + "</div>" : "") + btn("findword", "\u67E5\u627E\u8FD9\u4E2A\u5B57", w)
   );
 }
 function labView(n) {
@@ -3202,9 +3237,16 @@ function articleNote(key2 = "") {
   };
 }
 function about() {
+  const srcCounts = { wikipedia: 0, editorial: 0, occurrence: 0 };
+  for (const w of Object.keys(terms)) {
+    const type = termSourceType(w);
+    srcCounts[type] = (srcCounts[type] || 0) + 1;
+  }
+  const wikiDataset = termSnapshot.dataset || "\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1 2023-11 \u5FEB\u7167";
+  const wikiDatasetUrl = termSnapshot.dataset_url || "https://huggingface.co/datasets/wikimedia/wikipedia";
   modal(
     "\u7248\u672C\u4E0E\u6838\u67E5\u8BF4\u660E \xB7 V9",
-    '<div class="hero"><h1>\u4E00\u4E5D\u516B\u3007 \xB7 \u9605\u8BFB\u5BA4</h1><p>\u5C11\u5E74\u513F\u7AE5\u51FA\u7248\u793E\u300A\u5341\u4E07\u4E2A\u4E3A\u4EC0\u4E48\u300B\u6B63\u7F16\u5341\u56DB\u518C \xB7 1992 \u5E74\u7EED\u7F16\u5341\u518C</p></div><p>\u5E95\u672C\u4E3A ' + external("https://github.com/woodywang/whybook-pdf", "woodywang/whybook-pdf \u626B\u63CF\u91CD\u6392\u672C") + "\uFF08\u672C\u4ED3\u5E93 PDF \u5B9E\u9645\u53D6\u81EA\u5176\u5206\u652F " + external("https://github.com/BokiYBB/whybook-pdf", "BokiYBB/whybook-pdf") + " \u63D0\u4EA4 b3f1389\uFF0C\u4E0E\u4E0A\u6E38\u4E00\u81F4\uFF09\u5168\u5957 " + books.length + " \u518C PDF\uFF0C\u5171 " + books.length + " \u518C\u3001" + book.length + " \u7BC7\u5168\u6587\uFF1B\u672C\u5730 PDF \u4E0E\u4E0A\u8FF0\u63D0\u4EA4\u9010\u5B57\u8282\u6821\u9A8C\u4E00\u81F4\u3002\u91CD\u6392\u672C\u7ECF\u91CD\u65B0\u6392\u7248\u548C\u63D2\u56FE\u91CD\u7ED8\uFF0C\u90E8\u5206\u7F3A\u5C11\u7248\u6743\u9875\uFF0C\u65E0\u6CD5\u9010\u518C\u786E\u5B9A\u5370\u6B21\u3002\u4E66\u9875\u6307\u91CD\u6392\u540E\u7684 PDF \u9875\u7801\uFF1B\u6B63\u6587\u3001\u63D2\u56FE\u4E0E\u4E66\u9875\u5747\u76F4\u63A5\u53D6\u81EA PDF\uFF0C\u5386\u53F2\u8868\u8FF0\u4FDD\u7559\u539F\u8C8C\u3002\u539F\u4E66\u6587\u5B57\u4E0E\u63D2\u56FE\u7248\u6743\u5F52\u539F\u6743\u5229\u4EBA\uFF1B\u672C\u9879\u76EE\u672A\u89C1\u516C\u5F00\u518D\u5206\u53D1\u6388\u6743\u6587\u4EF6\uFF0C\u516C\u5F00\u7531\u53D1\u5E03\u8005\u51B3\u5B9A\u5E76\u81EA\u62C5\u98CE\u9669\u3002</p><h3>\u672C\u6B21\u6784\u5EFA</h3><p>" + book.length + " \u7BC7\u5168\u6587\uFF0C" + coverage.authors + " \u7BC7\u8BC6\u522B\u5230\u7F72\u540D\uFF0C" + coverage.plates + " \u5E45\u539F\u6587\u63D2\u56FE\uFF0C" + coverage.links + " \u6761\u63A8\u8350\uFF0C" + coverage.terms.toLocaleString() + " \u4E2A\u6982\u5FF5\u3002" + coverage.compare + " \u7BC7\u5E26\u6765\u6E90\u4E3B\u9898\u5BF9\u7167\uFF0C\u53E6\u6709 " + coverage.progress + " \u7BC7\u6309\u5173\u952E\u8BCD\u5339\u914D\u7814\u7A76\u8FDB\u5C55\u3002\u516C\u5F0F\u3001\u8868\u683C\u3001\u751F\u50FB\u7B26\u53F7\u8BF7\u6838\u5BF9\u4E66\u9875\u3002</p><p>\u300C\u73B0\u4EE3\u89E3\u8BFB\u300D\u300C\u73B0\u4EE3\u8D44\u6599\u300D\u300C\u6982\u5FF5\u91CA\u4E49\u300D\u300C\u5BF9\u8BFB\u539F\u53E5\u300D\u7B49\u4E3A\u539F\u6709\u9644\u52A0\u8D44\u6599\uFF1A\u7814\u7A76\u8FDB\u5C55\u4E0E\u8D44\u6599\u5361\u94FE\u63A5\u5230\u76F8\u5E94\u673A\u6784\uFF1B\u672F\u8BED\u91CA\u4E49\u6309 " + external("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0") + " \u6765\u81EA" + external("https://huggingface.co/datasets/wikimedia/wikipedia", "\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1 2023-11 \u5FEB\u7167") + "\uFF0C\u7ECF\u8282\u9009\u3001\u7E41\u7B80\u8F6C\u6362\u3002\u8865\u5145\u8D44\u6599\u53EA\u89E3\u91CA\u76F8\u5E94\u4E3B\u9898\uFF0C\u672A\u9010\u7BC7\u4E13\u4E1A\u5BA1\u6821\uFF0C\u4E0D\u80FD\u66FF\u4EE3\u73B0\u884C\u4E13\u4E1A\u6307\u5F15\u3002</p><h3>\u8D44\u6599\u6765\u6E90</h3><p>\u6B63\u6587\u4E0E\u56FE\u50CF\u6765\u81EA\u968F\u9879\u76EE\u4FDD\u5B58\u7684 24 \u518C\u5E95\u672C PDF\u3002\u5B57\u4F53 " + external("OFL.txt", "\u971E\u9E5C\u6587\u6977") + "\uFF0C\u62FC\u97F3 " + external("pinyin-license.txt", "pinyin-pro") + "\u3002\u8BED\u4E49\u68C0\u7D22\u91C7\u7528 BGE-small-zh-v1.5\u3002" + external("credits.txt", "\u8F6F\u4EF6\u548C\u6A21\u578B\u8BB8\u53EF") + "</p><h3>\u6570\u636E\u4E0E\u9690\u79C1</h3><p>\u4E66\u623F\u8BB0\u5F55\uFF08\u7B14\u8BB0\u3001\u8349\u7A3F\u3001\u52D8\u8BEF\u3001\u51B2\u7A81\u526F\u672C\u3001\u8BBE\u7F6E\u548C\u9605\u8BFB\u8BB0\u5F55\uFF09\u4E0E\u6062\u590D\u524D\u5FEB\u7167\u4EE5<b>\u660E\u6587</b>\u4FDD\u5B58\u5728\u672C\u6D4F\u89C8\u5668\u672C\u673A\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u4E0A\u4F20\uFF1B\u5171\u4EAB\u8BBE\u5907\u6216\u540C\u4E00\u7F51\u7AD9\u6E90\u4E0B\u7684\u5176\u4ED6\u9875\u9762\u53EF\u4EE5\u8BFB\u53D6\uFF0C\u9000\u51FA\u767B\u5F55\u4E0D\u4F1A\u6E05\u9664\u3002\u53EF\u5728\u300C\u6211\u7684\u4E66\u623F \u2192 \u6570\u636E\u4E0E\u9690\u79C1\u300D\u67E5\u770B\u3001\u5BFC\u51FA\u6216\u5355\u72EC\u6E05\u9664\u3002</p>"
+    '<div class="hero"><h1>\u4E00\u4E5D\u516B\u3007 \xB7 \u9605\u8BFB\u5BA4</h1><p>\u5C11\u5E74\u513F\u7AE5\u51FA\u7248\u793E\u300A\u5341\u4E07\u4E2A\u4E3A\u4EC0\u4E48\u300B\u6B63\u7F16\u5341\u56DB\u518C \xB7 1992 \u5E74\u7EED\u7F16\u5341\u518C</p></div><p>\u5E95\u672C\u4E3A ' + external("https://github.com/woodywang/whybook-pdf", "woodywang/whybook-pdf \u626B\u63CF\u91CD\u6392\u672C") + "\uFF08\u672C\u4ED3\u5E93 PDF \u5B9E\u9645\u53D6\u81EA\u5176\u5206\u652F " + external("https://github.com/BokiYBB/whybook-pdf", "BokiYBB/whybook-pdf") + " \u63D0\u4EA4 b3f1389\uFF0C\u4E0E\u4E0A\u6E38\u4E00\u81F4\uFF09\u5168\u5957 " + books.length + " \u518C PDF\uFF0C\u5171 " + books.length + " \u518C\u3001" + book.length + " \u7BC7\u5168\u6587\uFF1B\u672C\u5730 PDF \u4E0E\u4E0A\u8FF0\u63D0\u4EA4\u9010\u5B57\u8282\u6821\u9A8C\u4E00\u81F4\u3002\u91CD\u6392\u672C\u7ECF\u91CD\u65B0\u6392\u7248\u548C\u63D2\u56FE\u91CD\u7ED8\uFF0C\u90E8\u5206\u7F3A\u5C11\u7248\u6743\u9875\uFF0C\u65E0\u6CD5\u9010\u518C\u786E\u5B9A\u5370\u6B21\u3002\u4E66\u9875\u6307\u91CD\u6392\u540E\u7684 PDF \u9875\u7801\uFF1B\u6B63\u6587\u3001\u63D2\u56FE\u4E0E\u4E66\u9875\u5747\u76F4\u63A5\u53D6\u81EA PDF\uFF0C\u5386\u53F2\u8868\u8FF0\u4FDD\u7559\u539F\u8C8C\u3002\u539F\u4E66\u6587\u5B57\u4E0E\u63D2\u56FE\u7248\u6743\u5F52\u539F\u6743\u5229\u4EBA\uFF1B\u672C\u9879\u76EE\u672A\u89C1\u516C\u5F00\u518D\u5206\u53D1\u6388\u6743\u6587\u4EF6\uFF0C\u516C\u5F00\u7531\u53D1\u5E03\u8005\u51B3\u5B9A\u5E76\u81EA\u62C5\u98CE\u9669\u3002</p><h3>\u672C\u6B21\u6784\u5EFA</h3><p>" + book.length + " \u7BC7\u5168\u6587\uFF0C" + coverage.authors + " \u7BC7\u8BC6\u522B\u5230\u7F72\u540D\uFF0C" + coverage.plates + " \u5E45\u539F\u6587\u63D2\u56FE\uFF0C" + coverage.links + " \u6761\u63A8\u8350\uFF0C" + coverage.terms.toLocaleString() + " \u4E2A\u6982\u5FF5\u3002" + coverage.compare + " \u7BC7\u5E26\u6765\u6E90\u4E3B\u9898\u5BF9\u7167\uFF0C\u53E6\u6709 " + coverage.progress + " \u7BC7\u6309\u5173\u952E\u8BCD\u5339\u914D\u7814\u7A76\u8FDB\u5C55\u3002\u516C\u5F0F\u3001\u8868\u683C\u3001\u751F\u50FB\u7B26\u53F7\u8BF7\u6838\u5BF9\u4E66\u9875\u3002</p><p>\u300C\u73B0\u4EE3\u89E3\u8BFB\u300D\u300C\u73B0\u4EE3\u8D44\u6599\u300D\u300C\u6982\u5FF5\u91CA\u4E49\u300D\u300C\u5BF9\u8BFB\u539F\u53E5\u300D\u7B49\u4E3A\u539F\u6709\u9644\u52A0\u8D44\u6599\uFF1A\u7814\u7A76\u8FDB\u5C55\u4E0E\u8D44\u6599\u5361\u94FE\u63A5\u5230\u76F8\u5E94\u673A\u6784\u3002\u6982\u5FF5\u91CA\u4E49\u4E2D " + srcCounts.wikipedia.toLocaleString() + " \u6761\u8282\u9009\u81EA" + external(wikiDatasetUrl, wikiDataset) + "\uFF0C\u7ECF\u8282\u9009\u3001\u7B80\u5316\u4E0E\u7E41\u4F53\u8F6C\u7B80\u4F53\uFF0C\u6309 " + external(wikiLicenseUrl(), "CC BY-SA 4.0") + " \u63D0\u4F9B\uFF0C\u53EF\u67E5\u770B\u6E90\u6761\u76EE\u4E0E\u8D21\u732E\u5386\u53F2\uFF1B\u53E6\u6709 " + srcCounts.editorial + " \u6761\u4E3A\u672C\u4E66\u7F16\u8F91\u91CA\u4E49\uFF08\u9879\u76EE\u6574\u7406\uFF09\uFF0C\u6309 " + external(editorialLicenseUrl(), "MIT") + " \u63D0\u4F9B\uFF0C\u4E0D\u9002\u7528 CC BY-SA 4.0\uFF1B\u5176\u4F59 " + srcCounts.occurrence.toLocaleString() + " \u4E2A\u672F\u8BED\u53EA\u6807\u6CE8\u51FA\u73B0\u4F4D\u7F6E\uFF0C\u4E0D\u53E6\u5199\u91CA\u4E49\u3002\u5BF9\u8BFB\u8D44\u6599\u540C\u6837\u8282\u9009\u81EA\u7EF4\u57FA\u5FEB\u7167\uFF0C\u7ECF\u8282\u9009\u4E0E\u7E41\u7B80\u8F6C\u6362\uFF0C\u6309 CC BY-SA 4.0 \u63D0\u4F9B\u3002\u8865\u5145\u8D44\u6599\u53EA\u89E3\u91CA\u76F8\u5E94\u4E3B\u9898\uFF0C\u672A\u9010\u7BC7\u4E13\u4E1A\u5BA1\u6821\uFF0C\u4E0D\u80FD\u66FF\u4EE3\u73B0\u884C\u4E13\u4E1A\u6307\u5F15\u3002</p><h3>\u8D44\u6599\u6765\u6E90</h3><p>\u6B63\u6587\u4E0E\u56FE\u50CF\u6765\u81EA\u968F\u9879\u76EE\u4FDD\u5B58\u7684 24 \u518C\u5E95\u672C PDF\u3002\u5B57\u4F53 " + external("OFL.txt", "\u971E\u9E5C\u6587\u6977") + "\uFF0C\u62FC\u97F3 " + external("pinyin-license.txt", "pinyin-pro") + "\u3002\u8BED\u4E49\u68C0\u7D22\u91C7\u7528 BGE-small-zh-v1.5\u3002" + external("credits.txt", "\u8F6F\u4EF6\u3001\u6A21\u578B\u4E0E\u8D44\u6599\u6765\u6E90") + "</p><h3>\u6570\u636E\u4E0E\u9690\u79C1</h3><p>\u4E66\u623F\u8BB0\u5F55\uFF08\u7B14\u8BB0\u3001\u8349\u7A3F\u3001\u52D8\u8BEF\u3001\u51B2\u7A81\u526F\u672C\u3001\u8BBE\u7F6E\u548C\u9605\u8BFB\u8BB0\u5F55\uFF09\u4E0E\u6062\u590D\u524D\u5FEB\u7167\u4EE5<b>\u660E\u6587</b>\u4FDD\u5B58\u5728\u672C\u6D4F\u89C8\u5668\u672C\u673A\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u4E0A\u4F20\uFF1B\u5171\u4EAB\u8BBE\u5907\u6216\u540C\u4E00\u7F51\u7AD9\u6E90\u4E0B\u7684\u5176\u4ED6\u9875\u9762\u53EF\u4EE5\u8BFB\u53D6\uFF0C\u9000\u51FA\u767B\u5F55\u4E0D\u4F1A\u6E05\u9664\u3002\u53EF\u5728\u300C\u6211\u7684\u4E66\u623F \u2192 \u6570\u636E\u4E0E\u9690\u79C1\u300D\u67E5\u770B\u3001\u5BFC\u51FA\u6216\u5355\u72EC\u6E05\u9664\u3002</p>"
   );
 }
 async function act(name, val = "", el = null) {
@@ -3547,7 +3589,16 @@ async function init() {
   clips = loadedFiles[0] || {};
   book = Array.isArray(loadedFiles[1]) ? loadedFiles[1] : [];
   books = Array.isArray(loadedFiles[2]) ? loadedFiles[2] : [];
-  terms = loadedFiles[3] || {};
+  const termsDoc = loadedFiles[3] && typeof loadedFiles[3] === "object" ? loadedFiles[3] : {};
+  if (termsDoc.schema === "why1980-terms-v2" && termsDoc.entries && typeof termsDoc.entries === "object") {
+    terms = termsDoc.entries;
+    termSources = termsDoc.source_types || {};
+    termSnapshot = termsDoc.snapshot || {};
+  } else {
+    terms = termsDoc;
+    termSources = {};
+    termSnapshot = {};
+  }
   cards = loadedFiles[4] || {};
   coverage = Object.assign(
     { terms: Object.keys(terms).length, compare: 0, progress: 0, authors: 0, plates: 0, links: 0, reviewed: "" },
@@ -3762,16 +3813,14 @@ init().catch((err) => {
   $3("page").innerHTML = '<div class="alert">\u52A0\u8F7D\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55\u6216\u68C0\u67E5\u7F51\u7EDC\u3002<br>' + esc(err.message) + '<p><a href="./">\u91CD\u65B0\u6253\u5F00</a></p></div>';
   throw err;
 });
-function parallelNote([n, t, s]) {
-  const wid = terms[t] && terms[t][1];
-  return '<div class="panel"><strong>' + esc(t) + "</strong><p>" + esc(s) + "</p>" + flex(
-    btn("source", "\u5BF9\u7167\u539F\u6587\u7B2C " + (n + 1) + " \u6BB5", n) + (wid ? external("https://zh.wikipedia.org/?curid=" + wid, "\u6765\u6E90\u6761\u76EE") : "")
-  ) + "</div>";
+function parallelNote([n, t, s, page]) {
+  const wid = terms[t] && terms[t][1] || page;
+  return '<div class="panel"><strong>' + esc(t) + "</strong><p>" + esc(s) + '</p><small class="hint">' + (wid ? external(wikiEntryUrl(wid), "\u6765\u6E90\u6761\u76EE") + " \xB7 " + external(wikiHistoryUrl(wid), "\u8D21\u732E\u5386\u53F2") + " \xB7 " : "") + "\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1 2023-11 \u5FEB\u7167 \xB7 \u8282\u9009\u4E0E\u7E41\u7B80\u8F6C\u6362 \xB7 " + external(wikiLicenseUrl(), "CC BY-SA 4.0") + "</small>" + flex(btn("source", "\u5BF9\u7167\u539F\u6587\u7B2C " + (n + 1) + " \u6BB5", n)) + "</div>";
 }
 function comparisons() {
   return entry.compare && entry.compare.length ? expandable(
     "\u8BCD\u6761\u4E0E\u539F\u6587\u5BF9\u8BFB \xB7 " + entry.compare.length,
-    hint("\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1 2023 \u5E74 11 \u6708\u5FEB\u7167\u8282\u9009 \xB7 CC BY-SA 4.0\u3002\u7CFB\u7EDF\u6309\u8BED\u4E49\u5339\u914D\uFF0C\u9700\u7ED3\u5408\u4E0A\u4E0B\u6587\u5224\u65AD\u3002") + entry.compare.map(parallelNote).join("")
+    hint("\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1 2023 \u5E74 11 \u6708\u5FEB\u7167\u8282\u9009\uFF08\u7ECF\u8282\u9009\u4E0E\u7E41\u7B80\u8F6C\u6362\uFF09\xB7 CC BY-SA 4.0\uFF1B\u6BCF\u9879\u9644\u6E90\u6761\u76EE\u4E0E\u8D21\u732E\u5386\u53F2\u3002\u7CFB\u7EDF\u6309\u8BED\u4E49\u5339\u914D\uFF0C\u9700\u7ED3\u5408\u4E0A\u4E0B\u6587\u5224\u65AD\u3002") + entry.compare.map(parallelNote).join("")
   ) : "";
 }
 function datedLines() {

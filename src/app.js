@@ -36,6 +36,49 @@ const hint = (s) => '<p class="hint">' + esc(s) + '</p>',
   listItems = (arr) => arr.join('')
 const external = (url, text) =>
   '<a target="_blank" rel="noopener noreferrer" href="' + esc(url) + '">' + esc(text) + ' ↗</a>'
+const termSourceType = (w) => {
+  const t = terms[w]
+  if (!Array.isArray(t)) return 'occurrence'
+  if (t[4]) return t[4]
+  return t[0] ? (t[1] ? 'wikipedia' : 'editorial') : 'occurrence'
+}
+const wikiEntryUrl = (id) =>
+  (termSources.wikipedia?.entry_url_template || 'https://zh.wikipedia.org/?curid={page}').replace('{page}', String(id))
+const wikiHistoryUrl = (id) =>
+  (termSources.wikipedia?.history_url_template || 'https://zh.wikipedia.org/w/index.php?curid={page}&action=history').replace(
+    '{page}',
+    String(id),
+  )
+const wikiLicenseUrl = () => termSources.wikipedia?.license_url || 'https://creativecommons.org/licenses/by-sa/4.0/'
+const editorialLicenseUrl = () => termSources.editorial?.license_url || 'https://opensource.org/license/mit'
+const sourceBadge = (w) => {
+  const type = termSourceType(w)
+  if (type === 'wikipedia') return ' <small class="hint">（维基百科 · CC BY-SA 4.0）</small>'
+  if (type === 'editorial') return ' <small class="hint">（本书编辑释义 · MIT）</small>'
+  return ''
+}
+const sourceNote = (w) => {
+  const type = termSourceType(w)
+  if (type === 'wikipedia' && terms[w][1]) {
+    const id = terms[w][1]
+    return (
+      ' <small class="hint">来源：' +
+      external(wikiEntryUrl(id), '中文维基百科') +
+      ' · ' +
+      external(wikiHistoryUrl(id), '贡献历史') +
+      ' · 2023-11 快照 · 节选与繁简转换 · ' +
+      external(wikiLicenseUrl(), 'CC BY-SA 4.0') +
+      '</small>'
+    )
+  }
+  if (type === 'editorial')
+    return (
+      ' <small class="hint">来源：本书编辑释义（项目整理）· ' +
+      external(editorialLicenseUrl(), 'MIT') +
+      ' · 不适用 CC BY-SA 4.0</small>'
+    )
+  return ''
+}
 async function get(file) {
   const r = await fetch(file + '?rev=9')
   if (!r.ok || r.redirected || r.headers.get('content-type')?.includes('text/html'))
@@ -162,6 +205,8 @@ let clips,
   book,
   books,
   terms,
+  termSources = {},
+  termSnapshot = {},
   cards,
   coverage,
   assets,
@@ -1358,7 +1403,15 @@ function search(q, restore, tab = 'all') {
       section(
         'terms',
         '概念',
-        items.map(([w]) => '<p>' + badge(w) + ' ' + esc(terms[w][0] ? clip(terms[w][0], 42) : '原文术语 · 出现于 ' + terms[w][2].length + ' 篇') + '</p>'),
+        items.map(
+          ([w]) =>
+            '<p>' +
+            badge(w) +
+            ' ' +
+            esc(terms[w][0] ? clip(terms[w][0], 42) : '原文术语 · 出现于 ' + terms[w][2].length + ' 篇') +
+            (terms[w][0] ? sourceBadge(w) : '') +
+            '</p>',
+        ),
       )
     }
     if ((tab === 'all' && key) || tab === 'cards') {
@@ -1530,13 +1583,21 @@ function ask(focus = null, selected = '') {
         ].slice(0, 3)
         ans =
           '<h3>段落中的概念</h3>' +
-          words.map((t) => badge(t) + '<p>' + esc(terms[t][0] || '原文术语，见正文。') + '</p>').join('') +
+          words
+            .map((t) => badge(t) + '<p>' + esc(terms[t][0] || '原文术语，见正文。') + (terms[t][0] ? sourceBadge(t) : '') + '</p>')
+            .join('') +
           link(r, '回到选中段落', focus)
         const comparisons = entry.compare.filter(([n]) => n === focus)
         ans += comparisons.map(parallelNote).join('') + r.cards.slice(0, 1).map(card).join('')
         if (!words.length && !comparisons.length)
           ans += hint('没有匹配到本段词条，可选取其中一个词继续搜索。')
-      } else if (exact) ans = '<p>' + esc(terms[exact][0] || '这是原文中的术语，出现于 ' + terms[exact][2].length + ' 篇。') + '</p>' + badge(exact)
+      } else if (exact)
+        ans =
+          '<p>' +
+          esc(terms[exact][0] || '这是原文中的术语，出现于 ' + terms[exact][2].length + ' 篇。') +
+          (terms[exact][0] ? sourceBadge(exact) : '') +
+          '</p>' +
+          badge(exact)
       else {
         const context = related ? last + ' ' + q : q
         const words = [
@@ -1762,7 +1823,15 @@ function mapView(w = '') {
     ) +
       graph(w, book, terms, cur) +
       hint('拖动空白处平移。绿色中心是当前主题，浅色节点可继续探索，米黄色节点直达文章。') +
-      (term ? '<h3>' + esc(w) + '</h3><p>' + esc(term[0] || '原文术语 · 出现于 ' + term[2].length + ' 篇') + '</p>' + btn('term', '概念详情', w) : '') +
+      (term
+        ? '<h3>' +
+          esc(w) +
+          '</h3><p>' +
+          esc(term[0] || '原文术语 · 出现于 ' + term[2].length + ' 篇') +
+          (term[0] ? sourceBadge(w) : '') +
+          '</p>' +
+          btn('term', '概念详情', w)
+        : '') +
       (selected.length
         ? '<h3>关联篇目 · ' + selected.length + '</h3>' + selected.map((r) => link(r)).join('')
         : chips(cur.tags)),
@@ -1771,12 +1840,20 @@ function mapView(w = '') {
 }
 function termView(w) {
   const [def, id, refs, syn] = terms[w]
-  const info = id
-    ? external('https://zh.wikipedia.org/?curid=' + id, '中文维基百科 · 源条目') +
-      '<small>　2023 快照，节选与简化　CC BY-SA</small>'
-    : def
-      ? '本书编辑释义'
-      : '原文术语：仅标注它在正文中出现的位置，不另写释义。'
+  const type = termSourceType(w)
+  const info =
+    type === 'wikipedia' && id
+      ? external(wikiEntryUrl(id), '中文维基百科 · 源条目') +
+        ' · ' +
+        external(wikiHistoryUrl(id), '贡献历史') +
+        '<small>　2023-11 快照，节选、简化与繁体转简体　' +
+        external(wikiLicenseUrl(), 'CC BY-SA 4.0') +
+        '</small>'
+      : type === 'editorial'
+        ? '本书编辑释义（项目整理）　按 ' +
+          external(editorialLicenseUrl(), 'MIT') +
+          ' 提供，不适用 CC BY-SA 4.0'
+        : '原文术语：仅标注它在正文中出现的位置，不另写释义。'
   modal(
     '科学词典',
     '<div class="hero"><h1>' +
@@ -1819,7 +1896,7 @@ function wordView(val) {
       btn('learn', state.learned[w] ? '需要复习' : '我认识了', val) +
       '</div><h3>组词与概念</h3>' +
       chips(rel) +
-      (rel.length ? '<div class="panel">' + esc(terms[rel[0]][0]) + '。</div>' : '') +
+      (rel.length ? '<div class="panel">' + esc(terms[rel[0]][0]) + '。' + sourceNote(rel[0]) + '</div>' : '') +
       btn('findword', '查找这个字', w),
   )
 }
@@ -2188,6 +2265,13 @@ function articleNote(key = '') {
   }
 }
 function about() {
+  const srcCounts = { wikipedia: 0, editorial: 0, occurrence: 0 }
+  for (const w of Object.keys(terms)) {
+    const type = termSourceType(w)
+    srcCounts[type] = (srcCounts[type] || 0) + 1
+  }
+  const wikiDataset = termSnapshot.dataset || '中文维基百科 2023-11 快照'
+  const wikiDatasetUrl = termSnapshot.dataset_url || 'https://huggingface.co/datasets/wikimedia/wikipedia'
   modal(
     '版本与核查说明 · V9',
     '<div class="hero"><h1>一九八〇 · 阅读室</h1><p>少年儿童出版社《十万个为什么》正编十四册 · 1992 年续编十册</p></div><p>底本为 ' +
@@ -2216,17 +2300,25 @@ function about() {
       ' 篇带来源主题对照，另有 ' +
       coverage.progress +
       ' 篇按关键词匹配研究进展。公式、表格、生僻符号请核对书页。</p>' +
-      '<p>「现代解读」「现代资料」「概念释义」「对读原句」等为原有附加资料：研究进展与资料卡链接到相应机构；术语释义按 ' +
-      external('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0') +
-      ' 来自' +
-      external('https://huggingface.co/datasets/wikimedia/wikipedia', '中文维基百科 2023-11 快照') +
-      '，经节选、繁简转换。补充资料只解释相应主题，未逐篇专业审校，不能替代现行专业指引。</p>' +
+      '<p>「现代解读」「现代资料」「概念释义」「对读原句」等为原有附加资料：研究进展与资料卡链接到相应机构。概念释义中 ' +
+      srcCounts.wikipedia.toLocaleString() +
+      ' 条节选自' +
+      external(wikiDatasetUrl, wikiDataset) +
+      '，经节选、简化与繁体转简体，按 ' +
+      external(wikiLicenseUrl(), 'CC BY-SA 4.0') +
+      ' 提供，可查看源条目与贡献历史；另有 ' +
+      srcCounts.editorial +
+      ' 条为本书编辑释义（项目整理），按 ' +
+      external(editorialLicenseUrl(), 'MIT') +
+      ' 提供，不适用 CC BY-SA 4.0；其余 ' +
+      srcCounts.occurrence.toLocaleString() +
+      ' 个术语只标注出现位置，不另写释义。对读资料同样节选自维基快照，经节选与繁简转换，按 CC BY-SA 4.0 提供。补充资料只解释相应主题，未逐篇专业审校，不能替代现行专业指引。</p>' +
       '<h3>资料来源</h3><p>正文与图像来自随项目保存的 24 册底本 PDF。字体 ' +
       external('OFL.txt', '霞鹜文楷') +
       '，拼音 ' +
       external('pinyin-license.txt', 'pinyin-pro') +
       '。语义检索采用 BGE-small-zh-v1.5。' +
-      external('credits.txt', '软件和模型许可') +
+      external('credits.txt', '软件、模型与资料来源') +
       '</p>' +
       '<h3>数据与隐私</h3><p>书房记录（笔记、草稿、勘误、冲突副本、设置和阅读记录）与恢复前快照以<b>明文</b>保存在本浏览器本机，不会自动上传；共享设备或同一网站源下的其他页面可以读取，退出登录不会清除。可在「我的书房 → 数据与隐私」查看、导出或单独清除。</p>',
   )
@@ -2583,7 +2675,16 @@ async function init() {
   clips = loadedFiles[0] || {}
   book = Array.isArray(loadedFiles[1]) ? loadedFiles[1] : []
   books = Array.isArray(loadedFiles[2]) ? loadedFiles[2] : []
-  terms = loadedFiles[3] || {}
+  const termsDoc = loadedFiles[3] && typeof loadedFiles[3] === 'object' ? loadedFiles[3] : {}
+  if (termsDoc.schema === 'why1980-terms-v2' && termsDoc.entries && typeof termsDoc.entries === 'object') {
+    terms = termsDoc.entries
+    termSources = termsDoc.source_types || {}
+    termSnapshot = termsDoc.snapshot || {}
+  } else {
+    terms = termsDoc
+    termSources = {}
+    termSnapshot = {}
+  }
   cards = loadedFiles[4] || {}
   coverage = Object.assign(
     { terms: Object.keys(terms).length, compare: 0, progress: 0, authors: 0, plates: 0, links: 0, reviewed: '' },
@@ -2823,18 +2924,20 @@ init().catch((err) => {
     '<p><a href="./">重新打开</a></p></div>'
   throw err
 })
-function parallelNote([n, t, s]) {
-  const wid = terms[t] && terms[t][1]
+function parallelNote([n, t, s, page]) {
+  const wid = (terms[t] && terms[t][1]) || page
   return (
     '<div class="panel"><strong>' +
     esc(t) +
     '</strong><p>' +
     esc(s) +
     '</p>' +
-    flex(
-      btn('source', '对照原文第 ' + (n + 1) + ' 段', n) +
-        (wid ? external('https://zh.wikipedia.org/?curid=' + wid, '来源条目') : ''),
-    ) +
+    '<small class="hint">' +
+    (wid ? external(wikiEntryUrl(wid), '来源条目') + ' · ' + external(wikiHistoryUrl(wid), '贡献历史') + ' · ' : '') +
+    '中文维基百科 2023-11 快照 · 节选与繁简转换 · ' +
+    external(wikiLicenseUrl(), 'CC BY-SA 4.0') +
+    '</small>' +
+    flex(btn('source', '对照原文第 ' + (n + 1) + ' 段', n)) +
     '</div>'
   )
 }
@@ -2842,7 +2945,7 @@ function comparisons() {
   return entry.compare && entry.compare.length
     ? expandable(
         '词条与原文对读 · ' + entry.compare.length,
-        hint('中文维基百科 2023 年 11 月快照节选 · CC BY-SA 4.0。系统按语义匹配，需结合上下文判断。') +
+        hint('中文维基百科 2023 年 11 月快照节选（经节选与繁简转换）· CC BY-SA 4.0；每项附源条目与贡献历史。系统按语义匹配，需结合上下文判断。') +
           entry.compare.map(parallelNote).join(''),
       )
     : ''

@@ -76,3 +76,11 @@
 
 - 原书正文、插图、书页图、PDF 与 EPUB：版权归原权利人，公开决策与依据见 PUBLIC_SCOPE.md、PROVENANCE.md（P0-01），不适用上述第三方软件许可。
 - 附加编者资料与维基衍生内容：权利归各原作者/来源机构；中文维基百科节选按 CC BY-SA 4.0 署名与相同方式共享（详见 NOTICE.md、PROVENANCE.md、P1-10 记录）。
+
+四、术语词典与对读资料来源（P1-10，内容许可，非第三方软件）
+
+- 数据文件自带来源元数据：data/legacy/terms14.json 与 site/terms.json 使用 why1980-terms-v2（每条 [释义, 条目ID, 出现篇目, 相关表述, 来源类型]）；work/companion.json 使用 why1980-companion-v2（每条 [段落, 词, 节选, 条目ID]）；site/vol/*.json 的 compare 同步带条目 ID。
+- 中文维基百科来源（wikipedia）：2,826 条术语释义与 1,303 条站点对读节选（work/companion.json 全量 1,226 篇 1,694 条），来自中文维基百科 2023-11 快照（https://huggingface.co/datasets/wikimedia/wikipedia 的 20231101.zh），按 CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/）提供；署名中文维基百科条目贡献者。来源条目链接规则 https://zh.wikipedia.org/?curid=<条目ID>，贡献历史 https://zh.wikipedia.org/w/index.php?curid=<条目ID>&action=history。修改说明：释义经节选、简化与繁体转简体；对读节选经节选、繁体转简体与标点清理。
+- 本书编辑释义（editorial）：61 条，来自旧版 V9 整理资料 data/concepts.txt（该文件 63 行，电磁感应、生物多样性 2 条未进入当前术语库）；经项目所有者确认（2026-12-17）按项目自有编辑内容以 MIT 提供，不适用 CC BY-SA 4.0。
+- 原文术语（occurrence）：3,435 个，仅标注出现位置，不另写释义，不涉及维基释义许可。
+- 全量核对：python work/check_sources.py（独立包用 --root <目录>）；浏览器/离线/独立数据文件署名实测：python work/test_sources.py。

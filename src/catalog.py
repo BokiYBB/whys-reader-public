@@ -9,6 +9,7 @@ import numpy as np
 import jieba
 import jieba.posseg as pseg
 from pypinyin import lazy_pinyin
+from source_meta import (TERMS_SCHEMA, COMPANION_SCHEMA, source_of, terms_document)
 
 def read(f): return json.loads(P(f).read_text(encoding='utf-8'))
 def write(f, obj): P(f).write_text(json.dumps(obj, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
@@ -181,11 +182,15 @@ for i, r in enumerate(a):
 #    同科的“本册前沿”研究卡，术语只标注出现位置。
 legacy = {r['id']: r for r in read('data/legacy/book14.json')}
 legacy_cards = read('data/legacy/cards.json')
-legacy_terms = read('data/legacy/terms14.json')
+legacy_terms_doc = read('data/legacy/terms14.json')
+assert legacy_terms_doc.get('schema') == TERMS_SCHEMA, 'terms14.json 需要 why1980-terms-v2 来源元数据'
+legacy_terms = legacy_terms_doc['entries']
 new_progress = {14: ('s28', '数学'), 15: ('s15', '物理'), 16: ('s20', '化学'), 17: ('s29', '天文'),
                 18: ('s32', '气象'), 19: ('s35', '地学'), 20: ('s1', '动物'), 21: ('s8', '植物'),
                 22: ('s22', '医学'), 23: ('s22', '医学')}
-refs = read('work/companion.json')
+refs_doc = read('work/companion.json')
+assert refs_doc.get('schema') == COMPANION_SCHEMA, 'companion.json 需要 why1980-companion-v2 来源元数据'
+refs = refs_doc['entries']
 bad_compare = re.compile(r'为，|是，|的，|的。$|[「」]|及也许|\s=|是。|和，|、，|，，|为。|^.{0,4}：|所谓|病理|药剂|症状|疗效|剂量|易患|基因编辑|感染|细菌|实验证明|病因|致病|命名为，|受伤|病患|药品|化学方程|杀虫剂|\b[a-zA-Z]\b')
 for r in a:
     old = legacy.get(r['id'])
@@ -199,13 +204,14 @@ for r in a:
             r['topic'] = '本册前沿 · ' + subj
         r['review'] = '有专题资料，全文待核' if r['cards'] else '全文待核'
     r['compare'] = []
-    for n, t, excerpt in refs.get(r['id'], []):
+    for n, t, excerpt, wid in refs.get(r['id'], []):
+        assert str(wid).isdigit(), (r['id'], t, wid)
         excerpt = excerpt.replace('（）', '').replace('()', '').replace('牠', '它')
         if bad_compare.search(excerpt):
             continue
         if r['risk'] or t in ['食物', '分类', '祖先', '光线', '地球', '动物', '植物', '运动', '重量', '空气', '测量', '推理', '太阳', '地球自转', '人体', '皮肤', '水分', '颜色', '化学', '生物', '阳光', '时间', '自然数'] and t not in r['title']:
             continue
-        r['compare'].append([n, t, excerpt])
+        r['compare'].append([n, t, excerpt, wid])
     if r['id'] in ('10-27', '10-61'):
         r['evidence'] = [b[2] for b in r['blocks'] if b[0] == 'p'][:4]
 
@@ -214,14 +220,15 @@ postings = collections.defaultdict(list)
 for i, r in enumerate(a):
     for w in r['tags']:
         postings[w].append(i)
-gloss = {w: ['', '', idxs, []] for w, idxs in postings.items()}
-for w, (definition, wid, wrefs, syn) in legacy_terms.items():
+gloss = {w: ['', '', idxs, [], 'occurrence'] for w, idxs in postings.items()}
+for w, (definition, wid, wrefs, syn, source_type) in legacy_terms.items():
+    assert source_type in ('wikipedia', 'editorial') and source_type == source_of(definition, wid), (w, source_type)
     idxs = sorted(set(wrefs + postings.get(w, [])))
-    gloss[w] = [definition, wid, idxs, syn]
+    gloss[w] = [definition, wid, idxs, syn, source_type]
 
 write('work/full.json', a)
-write('site/terms.json', gloss)
+write('site/terms.json', terms_document(gloss))
 write('site/cards.json', legacy_cards)
 write('site/body-index.json', dict(body_index))
 write('work/compare_count.json', {'compare': sum(bool(x['compare']) for x in a), 'progress': sum(x.get('topic', '').startswith('延伸') for x in a)})
-print('articles', len(a), 'tags', len(gloss), 'defs', sum(bool(v[0]) for v in gloss.values()), 'related', sum(len(x['related']) for x in a), 'compare', sum(bool(x['compare']) for x in a))
+print('articles', len(a), 'tags', len(gloss), 'defs', sum(bool(v[0]) for v in gloss.values()), 'wikipedia', sum(v[4] == 'wikipedia' for v in gloss.values()), 'editorial', sum(v[4] == 'editorial' for v in gloss.values()), 'occurrence', sum(v[4] == 'occurrence' for v in gloss.values()), 'related', sum(len(x['related']) for x in a), 'compare', sum(bool(x['compare']) for x in a))

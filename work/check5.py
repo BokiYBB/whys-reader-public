@@ -4,7 +4,10 @@ import json, re, fitz, zipfile, hashlib, collections
 
 def read(p): return json.loads(P('site', p).read_text(encoding='utf-8'))
 
-books = read('books.json'); rows = read('book.json'); terms = read('terms.json'); cards = read('cards.json')
+books = read('books.json'); rows = read('book.json'); terms_doc = read('terms.json'); cards = read('cards.json')
+assert terms_doc.get('schema') == 'why1980-terms-v2' and isinstance(terms_doc.get('entries'), dict), 'terms.json 需要 why1980-terms-v2 来源元数据'
+assert {'wikipedia', 'editorial', 'occurrence'} <= set(terms_doc.get('source_types') or {}), 'terms.json 缺少来源类型说明'
+terms = terms_doc['entries']
 assets = read('assets.json'); checks = read('checks.json'); sizes = read('sizes.json'); coverage = read('coverage.json')
 meta = json.loads(P('data/meta.json').read_text(encoding='utf-8'))
 
@@ -105,6 +108,8 @@ for v, (name, N, off, cnt) in enumerate(books):
         assert isinstance(d['compare'], list) and r['tags'] and terms
         for t in r['tags']:
             assert t in terms and i in terms[t][2]
+        for it in d['compare']:
+            assert len(it) == 4 and it[1] in terms and terms[it[1]][4] == 'wikipedia' and it[3] == terms[it[1]][1], it
         for t in terms:
             pass
         assert d['anchors'] and max(d['anchors']) < len(paras)
@@ -167,7 +172,13 @@ for v in range(24):
 assert len(cards) >= 171 and any(v[0].startswith('研究进展') for v in cards.values())
 defs = sum(1 for v in terms.values() if v[0])
 assert defs >= 2887, defs
-assert all(len(v) == 4 for v in terms.values())
+assert all(len(v) == 5 for v in terms.values()), '术语条目应为 [释义, 条目ID, 出现篇目, 相关表述, 来源类型]'
+assert all(v[4] in ('wikipedia', 'editorial', 'occurrence') for v in terms.values())
+assert sum(v[4] == 'wikipedia' for v in terms.values()) == 2826
+assert sum(v[4] == 'editorial' for v in terms.values()) == 61
+assert sum(v[4] == 'occurrence' for v in terms.values()) == 3435
+assert all((v[0] != '') == (v[4] != 'occurrence') for v in terms.values())
+assert all((v[1].isdigit() if v[4] == 'wikipedia' else v[1] == '') for v in terms.values())
 assert any(d['compare'] for v in vols.values() for d in v), '对读对照缺失'
 assert all(0 <= i < len(rows) for v in terms.values() for i in v[2]), '术语索引越界'
 assert coverage['articles'] == 3007 and coverage['volumes'] == 24

@@ -15,9 +15,10 @@
   `site/books/*.epub`，以及由原书派生的插图、摘录与文本索引。原书文字与插图版权归原权利人所有。
   重排底本来自 `woodywang/whybook-pdf`，本地 PDF 实际取自其 fork `BokiYBB/whybook-pdf` 的提交 `b3f1389`（24/24 逐字节校验一致）。
   项目所有者的公开决定与依据见 [`PUBLIC_SCOPE.md`](PUBLIC_SCOPE.md)、[`PROVENANCE.md`](PROVENANCE.md)；该决定不构成授权。
-- **附加编者资料**：旧版 V9 的现代资料卡、主题延伸、对读资料、术语释义、旧版整理数据（`data/legacy/`、`data/*.txt` 等）。
-  其中术语释义部分节选自中文维基百科 2023-11 快照，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供，再分发时需保留署名与相同方式共享说明；
-  其余资料归各原作者/来源机构，引用与链接不构成再授权。详见 `PROVENANCE.md`。
+- **附加编者资料**：旧版 V9 的现代资料卡、主题延伸、对读资料、术语释义、旧版整理数据（`data/legacy/`、`data/*.txt` 等）。术语与对读数据文件自带来源元数据（`why1980-terms-v2` / `why1980-companion-v2`），具体分三类：
+  - **中文维基百科派生内容**：`site/terms.json` 中 2,826 条术语释义，以及 `work/companion.json` 的 1,694 条（站点 `site/vol/*.json` 发布 1,303 条）对读节选，来自中文维基百科 2023-11 快照，经节选、简化、繁简转换等修改，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供；再分发需保留条目贡献者署名、源条目与贡献历史链接、快照与修改说明及相同方式共享许可。
+  - **编辑释义**（本书编辑释义，项目整理）：61 条，来源于旧版 `data/concepts.txt`，经项目所有者确认（2026-12-17）按项目自有编辑内容以 **MIT** 提供，**不适用 CC BY-SA 4.0**；核查记录见 `PROVENANCE.md`。
+  - **原文术语**：其余 3,435 个仅标注出现位置，不另写释义；其余资料卡与延伸阅读链接归各原作者/来源机构，引用与链接不构成再授权。详见 `PROVENANCE.md` 与 `python work/check_sources.py`。
 
 ## 3. 第三方组件、模型与打包资源（P1-09 逐项核对）
 

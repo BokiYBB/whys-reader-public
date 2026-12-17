@@ -10,8 +10,8 @@
   BGE-small-zh-v1.5 的 ONNX 量化权重（BAAI / Xenova，MIT；许可依据与通知见 `site/credits.txt`、`site/licenses/bge-small-zh-v1.5-LICENSE.txt`、`THIRD_PARTY_MANIFEST.md`）。`src/vectors.py` 与 `src/passages.py` 读取；`src/passages.py` 在生成段落向量前强制比对摘要。
 - `work/tokenizer.json`（439,125 字节，SHA-256 `48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26`）
   与上述模型配套的分词器（BGE-small-zh-v1.5，MIT，通知同模型）。`src/vectors.py`、`src/assemble.py` 读取；`src/passages.py` 强制比对摘要。
-- `work/companion.json`（279,142 字节，SHA-256 `404546ecc6e3ec52eadf5c6240d74df0dba9769f6a248752f807a02a1d7adcf5`）
-  旧版编者资料中的对读原句数据（附加资料，不改变 PDF 正文）。`src/catalog.py` 读取；权利边界见 `NOTICE.md`。
+- `work/companion.json`（296,238 字节，SHA-256 `eedaf06651ee2f404e34fcacee0d9eda4dc15c613e77bb4ab0af02290ea6a1ea`）
+  旧版编者资料中的对读原句数据（附加资料，不改变 PDF 正文），`why1980-companion-v2` 自带维基来源/快照/修改/许可元数据与每条第 4 项条目 ID。`src/catalog.py` 读取；权利边界见 `NOTICE.md`、`PROVENANCE.md`。
 - `work/passage-lock.json`（155 字节，SHA-256 `7d1c27472e88c444e6d4863c12db5fe422e731d5a4d1759a020265d1f1ecf3c3`）
   段落向量的输入/输出摘要基准，`src/passages.py` 读取并据此校验同输入产生同向量；缺失时会被重新生成，从而失去比对基准。
 
@@ -26,6 +26,8 @@
 - `work/test_backup.py`：备份读取校验验收（正常往返/合并/撤销、旧版 v1 兼容、错误类型与缺失引用、错误口令/密文篡改、信封错误、文件与 WebDAV 超限、配额不足与快照写入失败回滚）。
 - `work/check_licenses.py`：第三方组件与打包资源物料核对（反向枚举最终包/解压目录的脚本、字体、WASM、权重与原生组件，对照 `THIRD_PARTY_MANIFEST.json` 校验逐文件摘要、通知文本、`site/credits.txt` 引用与依赖归类；`--write` 刷新物料表；已接入 `src/verify.sh`）。
 - `work/test_licenses.py`：许可物料反向核对测试（解压包目录正例、AI 版缺模型、缺通知、篡改文件、未登记 WASM/JS、credits 漏列、未归类依赖等负例；已接入 `src/verify.sh`）。
+- `work/check_sources.py`：术语词典与对读资料来源核对（仅标准库，仓库或 `--root` 独立包目录模式）：全量校验 `why1980-terms-v2` / `why1980-companion-v2` 元数据、来源类型与数量、链接生成规则、`editorial` 与 `data/concepts.txt` 对应、`site/vol/*.json` 对读条目 ID 及文档标记；已接入 `src/verify.sh`。
+- `work/test_sources.py`：来源署名实测（Playwright + core 离线包断网重载；网页三类术语与对读、关于页许可区分、独立数据文件与 `--root` 正负例；已接入 `src/verify.sh`）。
 - `work/esbuild-win/package.json`、`work/esbuild-win/package-lock.json`：锁定前端打包工具 esbuild 0.28.2。`src/build.sh` 优先使用 `work/esbuild-win/node_modules/.bin/esbuild`，否则使用根目录 `node_modules/.bin/esbuild`。
 
 ## 由构建生成、不入库的 `work/` 中间结果
@@ -36,7 +38,7 @@
 
 ## `work/` 之外的构建输入
 
-- `data/`：24 册底本 PDF、`meta.json`、`legacy/` 旧版功能资料；`data/font.woff2` 与 `data/OFL.txt` 为 LXGW WenKai 1.530 的构建输入子集与 OFL 1.1 许可文本（分发说明见 `THIRD_PARTY_MANIFEST.md`）。
+- `data/`：24 册底本 PDF、`meta.json`、`legacy/` 旧版功能资料（`data/legacy/terms14.json` 为 `why1980-terms-v2`，含 2,826 条维基释义与 61 条编辑释义的来源类型与条目 ID；`data/concepts.txt` 为 63 行旧版编辑释义源，61 条进入术语库、2 条未进入）；`data/font.woff2` 与 `data/OFL.txt` 为 LXGW WenKai 1.530 的构建输入子集与 OFL 1.1 许可文本（分发说明见 `THIRD_PARTY_MANIFEST.md`）。
 - `src/`：抽取、向量、编目、装配、段落检索、渲染、导出、打包与资源清单脚本，以及前端模块与 `math-proof.json`。
 - `package.json`、`package-lock.json`：Node 依赖声明；哪些依赖进入最终分发包、哪些仅为构建期工具，见 `THIRD_PARTY_MANIFEST.md` 的组件与 `build_tools`。
 - `Launcher/`：Go 启动器源码 `start.go` 与可复现构建输入/记录（`build.py`、`launcher-build.json`，固定 Go 1.24.4，`CGO_ENABLED=0`、`-trimpath`、`-ldflags="-s -w"`；见 README 与 `Launcher/BUILD_RECORD.md`）。Go 工具链不随仓库分发：`python Launcher/build.py check` 无需 Go，重建启动器时需自备 Go 1.24.4。
