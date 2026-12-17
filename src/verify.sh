@@ -32,3 +32,6 @@ if grep -Eq '^(FAIL|ERROR)' "$licenses"; then exit 1; fi
 sources="output/playwright/accept_sources.log"
 python -u work/test_sources.py "$url" | tee "$sources"
 if grep -Eq '^(FAIL|ERROR)' "$sources"; then exit 1; fi
+serve="output/playwright/accept_serve.log"
+python -u work/test_serve.py | tee "$serve"
+if grep -Eq '^(FAIL|ERROR)' "$serve"; then exit 1; fi

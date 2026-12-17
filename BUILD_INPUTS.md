@@ -28,6 +28,7 @@
 - `work/test_licenses.py`：许可物料反向核对测试（解压包目录正例、AI 版缺模型、缺通知、篡改文件、未登记 WASM/JS、credits 漏列、未归类依赖等负例；已接入 `src/verify.sh`）。
 - `work/check_sources.py`：术语词典与对读资料来源核对（仅标准库，仓库或 `--root` 独立包目录模式）：全量校验 `why1980-terms-v2` / `why1980-companion-v2` 元数据、来源类型与数量、链接生成规则、`editorial` 与 `data/concepts.txt` 对应、`site/vol/*.json` 对读条目 ID 及文档标记；已接入 `src/verify.sh`。
 - `work/test_sources.py`：来源署名实测（Playwright + core 离线包断网重载；网页三类术语与对读、关于页许可区分、独立数据文件与 `--root` 正负例；已接入 `src/verify.sh`）。
+- `work/test_serve.py`：本地只读演示服务与公开脚本卫生检查（仅标准库；启动 `src/serve.py` 验证首页/资源清单、404/405、目录不列出、路径遍历拒绝与 `site/` 无写入；核对跟踪集合不含部署与旧实验脚本、脚本与文档不含禁用沙箱参数与内部地址；已接入 `src/verify.sh`）。
 - `work/esbuild-win/package.json`、`work/esbuild-win/package-lock.json`：锁定前端打包工具 esbuild 0.28.2。`src/build.sh` 优先使用 `work/esbuild-win/node_modules/.bin/esbuild`，否则使用根目录 `node_modules/.bin/esbuild`。
 
 ## 由构建生成、不入库的 `work/` 中间结果

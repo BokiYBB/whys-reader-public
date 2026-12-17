@@ -10,8 +10,9 @@
 
 启动方式不变：
 - Windows Intel/AMD：双击 Start-windows-amd64.exe；Windows ARM：Start-windows-arm64.exe
-- 或直接运行：python -m http.server 18890 --bind 127.0.0.1 -d site
-  然后打开 http://127.0.0.1:18890/ （入口为 site/index.html）
+- 或直接运行：python src/serve.py --port 18890（不带 --port 时默认 http://127.0.0.1:18859/）
+  然后打开 http://127.0.0.1:18890/ （入口为 site/index.html；只读、仅本机回环、仅 GET/HEAD、不写文件）
+公开库不含部署/发布脚本；正式发布入口只保留在私有仓库。
 
 版本说明：默认基础版不显示本机 AI 入口；放置 site/ai/reader.gguf 后按 README 运行刷新步骤（python src/assets.py --edition ai、python src/manifest.py generate）并重启启动器，即为 AI 完整版。模型按清单中的 SHA-256 摘要校验，长度正确但内容不同的副本会被拒绝；离线缓存中的损坏模型可在离线管理里校验修复或重新下载。
 

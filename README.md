@@ -79,7 +79,7 @@ python src/manifest.py generate
 | 路径 | 说明 |
 | --- | --- |
 | `data/` | 24 册原始 PDF、`meta.json`（24 册分篇书签：篇名、起始 PDF 页、标题 y 坐标）、恢复的编者资料文件、`legacy/` 旧版功能元数据 |
-| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块；`privacy.js` 定义本机个人数据范围、清除令牌与旧标签页回写保护；`backup.js` 为备份读取校验；`source_meta.py` 定义术语与对读来源元数据；`manifest.py` 为总清单生成/校验工具（仅标准库）；`site/ai/integrity.js` 为离线与直接加载共用的模型摘要校验模块 |
+| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块；`privacy.js` 定义本机个人数据范围、清除令牌与旧标签页回写保护；`backup.js` 为备份读取校验；`source_meta.py` 定义术语与对读来源元数据；`manifest.py` 为总清单生成/校验工具（仅标准库）；`site/ai/integrity.js` 为离线与直接加载共用的模型摘要校验模块；`serve.py` 为公开库本地只读演示服务（固定 127.0.0.1、仅 GET/HEAD、不写文件） |
 | `site/` | 站点产物：`vol/*.json`、`book.json`、`books.json`、`terms.json`、`cards.json`、`coverage.json`、`body-index.json`、`{0..23}/` 书页图、`plates/` 插图、`s/` 语义资源、`ai/` 可选 AI 运行时与模型（基础版清单不收录 `ai` 组）、`books/` 下载版 |
 | `work/` | 构建输入与验收工具（模型、分词器、对读数据、段落基准与验收脚本，详见 `BUILD_INPUTS.md`）；生成的中间缓存已忽略、不入库 |
 | `_archive_gpt/` | 旧 GPT 生成资料与旧脚本归档（不参与构建，也不进入站点） |
@@ -159,12 +159,19 @@ python Launcher/build.py smoke --exe <可执行文件>                 # 临时�
 - 网页（概念弹窗、识字卡、知识地图、问答/段落概念、概念列表、对读块）与离线页面均显示来源类型与许可；关于页与 `site/credits.txt` 同步区分维基 CC BY-SA 与编辑释义 MIT。
 - 验收脚本：`python work/check_sources.py`（全量核对字段、数量、链接规则与 `concepts.txt` 对应；独立包用 `--root <目录>`），`python work/test_sources.py <站点地址>`（网页、core 离线包断网重载、独立数据文件与负例）；均已接入 `src/verify.sh`。
 
+## 本地演示与发布边界（P1-11）
+
+- 公开仓库不包含部署/实验脚本（如 `work/deploy*.py`、`work/old-session.py`、`work/offqa.py`、`work/model.py`、旧 `.run` 脚本；公开历史也从未包含，旧脚本只在私有开发库本地忽略目录归档保留）。正式发布入口只保留在私有仓库，不在本仓库提供，也不随站点公开。
+- 本地演示统一用 `python src/serve.py`（默认 `http://127.0.0.1:18859/`，可用 `--port 18890` 换端口）：只读提供 `site/`，固定绑定回环地址 `127.0.0.1`、无对外监听参数，仅允许 GET/HEAD（其余请求 405），禁止目录列表，不写任何文件。
+- 验收脚本只使用本机回环地址与 Playwright 默认 Chromium（不禁用沙箱、不固定 Chrome 通道、不使用内部服务地址）。
+- 验收脚本：`python work/test_serve.py`（仅标准库，不需要已启动站点）：启动 `src/serve.py` 实测首页/资源清单 200、不存在路径 404、目录不列目录、POST/DELETE 405、路径遍历拒绝、访问前后 `site/` 无写入；并核对跟踪集合不含部署/旧实验脚本、脚本与文档不含禁用沙箱参数、内部地址与旧部署命令。已接入 `src/verify.sh`。
+
 ## 验收
 
 ```bash
 python work/check5.py        # 结构、旧版功能数据、资源清单、PDF/EPUB
 python work/check_text.py    # 逐页核对 PDF 文本层正文行是否全部收录
-python -m http.server 18859 --bind 127.0.0.1 -d site
+python src/serve.py                              # 本地只读演示服务（127.0.0.1:18859，仅 GET/HEAD，不写文件）
 python work/test24.py http://127.0.0.1:18859/   # Chromium 端到端：24 册、检索、现代解读、概念、地图、实验、书房、离线、笔记
 python work/test_scope.py http://127.0.0.1:18859/  # 内容包启动验收：空库、单篇、无附加资料、旧续读失效、去掉 0-21 回归
 python work/test_ai.py http://127.0.0.1:18859/     # 基础版 / AI 完整版能力、入口与模型提示回归
@@ -175,6 +182,7 @@ python work/check_licenses.py                         # 第三方组件与打包
 python work/test_licenses.py                          # 许可物料反向核对负例：缺通知、篡改、未登记 WASM/JS、credits/依赖漏项
 python work/check_sources.py                          # 术语/对读来源元数据、数量、链接规则与 concepts 对应核对
 python work/test_sources.py http://127.0.0.1:18859/     # 来源署名实测：网页三类术语与对读、core 离线断网、独立数据文件
+python work/test_serve.py                              # 本地只读演示服务与公开脚本卫生（自起服务，不需要已启动站点）
 # 或一并执行：bash src/verify.sh http://127.0.0.1:18859/
 ```
 
