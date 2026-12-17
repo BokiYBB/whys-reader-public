@@ -47,6 +47,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: 固定 npm 主版本 10
+        run: |
+          npm install -g npm@10 --no-audit --no-fund
+          npm -v
       - name: 按锁文件干净安装
         run: npm ci --no-audit --no-fund
       - name: 平台包检查与 esbuild 打包核对
@@ -60,6 +64,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: 固定 npm 主版本 10
+        run: |
+          npm install -g npm@10 --no-audit --no-fund
+          npm -v
       - name: 安装静态资源上游包（独立工具包）
         working-directory: work/vendor
         run: npm ci --ignore-scripts --no-audit --no-fund

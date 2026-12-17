@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// P2-01/P2-02 根 Node 依赖安装与打包核对：在仓库根目录 npm ci 之后运行（四平台通用，仅用 Node 标准库与已安装 esbuild）。
+// P2-01/P2-02/P2-03 根 Node 依赖安装与打包核对：在仓库根目录 npm ci 之后运行（四平台通用，仅用 Node 标准库与已安装 esbuild）。
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,6 +29,25 @@ ok(
   rootLockDeps.length === deps.length && deps.every((n) => rootLockDeps.includes(n)),
   `package.json ${deps.length} / lock ${rootLockDeps.length}`
 );
+const rootRecord = lock.packages?.[''] || {};
+ok(
+  'package.json 与 package-lock.json 名称/版本一致',
+  Boolean(pkg.name) && pkg.name === lock.name && pkg.version === lock.version,
+  `package.json ${pkg.name}@${pkg.version} / lock ${lock.name}@${lock.version}`
+);
+ok(
+  '锁文件根包记录（packages[""]）名称/版本与 package.json 一致',
+  rootRecord.name === pkg.name && rootRecord.version === pkg.version,
+  `root record ${rootRecord.name}@${rootRecord.version}`
+);
+let npmVersion = '(missing)';
+try {
+  npmVersion = execSync('npm --version', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim();
+} catch (err) {
+  npmVersion = '(error: ' + (err && err.message ? err.message : String(err)) + ')';
+}
+const npmMajor = npmVersion.split('.')[0];
+ok('npm 主版本固定为 10（锁文件格式稳定，CI 安装 npm@10）', npmMajor === '10', `npm ${npmVersion}`);
 
 const forbidden = ['node-llama-cpp', '@node-llama-cpp', 'protobufjs', 'onnxruntime-web', 'onnxruntime-common', '@wllama/wllama', 'katex', 'pinyin-pro', 'fflate', 'lunr', 'qrcode'];
 const lockNames = Object.keys(lock.packages || {}).filter((k) => k).map((k) => k.replace(/^node_modules\//, ''));

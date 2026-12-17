@@ -166,7 +166,7 @@ python Launcher/build.py smoke --exe <可执行文件>                 # 临时�
 - 验收脚本只使用本机回环地址与 Playwright 默认 Chromium（不禁用沙箱、不固定 Chrome 通道、不使用内部服务地址）。
 - 验收脚本：`python work/test_serve.py`（仅标准库，不需要已启动站点）：启动 `src/serve.py` 实测首页/资源清单 200、不存在路径 404、目录不列目录、POST/DELETE 405、路径遍历拒绝、访问前后 `site/` 无写入；并核对跟踪集合不含部署/旧实验脚本、脚本与文档不含禁用沙箱参数、内部地址与旧部署命令。已接入 `src/verify.sh`。
 
-## Node 依赖精简与静态资源再生成（P2-01 / P2-02）
+## Node 依赖精简、静态资源再生成与包元数据（P2-01 / P2-02 / P2-03）
 
 - 根 `package.json` / `package-lock.json` 仅保留 `esbuild` 0.28.2 一个直接依赖（锁文件 27 个包：esbuild + 26 个 `@esbuild/*` 平台可选包，异平台包不安装）。根 `npm ci` 实际只安装 `esbuild` 与当前平台 `@esbuild/<platform>-<arch>` 2 个包；唯一安装脚本为 esbuild 自身的 postinstall。
 - 已移除的依赖：`@node-llama-cpp/linux-x64` 与 `node-llama-cpp` 移入独立实验工具包 `work/lab/`（见下）；`fflate`、`lunr`、`qrcode` 当前源码/构建/验收均无引用（仅旧版归档实验使用），已从根依赖移除。
@@ -174,8 +174,9 @@ python Launcher/build.py smoke --exe <可执行文件>                 # 临时�
   - 29 个文件对应：KaTeX `katex.min.js`/`katex.min.css` 与 20 个 `fonts/KaTeX_*.woff2`；`pinyin-pro` → `pinyin.js`；Wllama → `ai/runtime.js`、`ai/wllama.wasm`（单线程）；ONNX Runtime Web → `s/ort-wasm-simd-threaded.mjs`、`s/ort-wasm-simd-threaded.js`（同字节改名副本）、`s/ort-wasm-simd-threaded.wasm`、`s/ort.wasm.min.js`（仅把加载的 WASM 胶水文件名 `.mjs` 改为 `.js` 1 处，其余逐字节一致）。映射与脚本说明见 `work/vendor/README.md`。
   - `site/book.woff2`、`data/font.woff2` 为 LXGW WenKai 1.530 的 Python/fontTools 子集（外部字体源 `work/wen.ttf` 不随仓库分发），不由该 npm 工具包生成；来源与许可见 `NOTICE.md`、`PROVENANCE.md`。
 - 旧实验用的 `node-llama-cpp` 3.22.3 留在独立工具包 `work/lab/`（只声明 `node-llama-cpp`，不直接声明 `@node-llama-cpp/*`；平台原生包由上游 `optionalDependencies` 按当前系统与架构选择），仅在需要旧实验时 `cd work/lab && npm ci`；不参与构建、打包与验收。
-- 干净环境安装与打包核对：`npm ci --no-audit --no-fund && node work/check_npm.mjs`。脚本检查根 `package.json` 直接依赖仅 esbuild、根锁文件不含实验/资源上游/未用依赖、`node_modules` 顶层只有 `esbuild`/`@esbuild`（未装 `node-llama-cpp`、资源上游与未用包）、仅安装当前平台/架构的 `@esbuild` 包、`esbuild` 版本与锁文件一致，并用 esbuild API 按 `src/build.sh` 相同参数重新打包 `src/app.js` 与仓库 `site/app.js` 逐字节比对。
-- 公开库 `.github/workflows/frontend-npm.yml`：四个 GitHub 托管 runner（`ubuntu-latest` linux-x64、`ubuntu-24.04-arm` linux-arm64、`windows-latest` windows-x64、`macos-latest` macOS）分别执行根 `npm ci --no-audit --no-fund` 与 `node work/check_npm.mjs`；另有 `vendor-assets` job（ubuntu）在干净环境执行 `work/vendor` 的 `npm ci --ignore-scripts --no-audit --no-fund`、`sync.mjs --check` 以及向空临时目录生成后再次 `--check`。
+- 干净环境安装与打包核对：`npm ci --no-audit --no-fund && node work/check_npm.mjs`（12 项）。脚本检查根 `package.json` 直接依赖仅 esbuild、根锁文件不含实验/资源上游/未用依赖、`package.json` 与锁文件顶层及根包记录名称/版本一致、当前 npm 主版本为 10、`node_modules` 顶层只有 `esbuild`/`@esbuild`（未装 `node-llama-cpp`、资源上游与未用包）、仅安装当前平台/架构的 `@esbuild` 包、`esbuild` 版本与锁文件一致，并用 esbuild API 按 `src/build.sh` 相同参数重新打包 `src/app.js` 与仓库 `site/app.js` 逐字节比对。
+- 公开库 `.github/workflows/frontend-npm.yml`：四个 GitHub 托管 runner（`ubuntu-latest` linux-x64、`ubuntu-24.04-arm` linux-arm64、`windows-latest` windows-x64、`macos-latest` macOS）分别先安装 `npm@10` 再执行根 `npm ci --no-audit --no-fund` 与 `node work/check_npm.mjs`；另有 `vendor-assets` job（ubuntu）同样固定 `npm@10` 并执行 `work/vendor` 的 `npm ci --ignore-scripts --no-audit --no-fund`、`sync.mjs --check` 以及向空临时目录生成后再次 `--check`。
+- **包元数据与 npm 主版本（P2-03）**：`package.json` 与 `package-lock.json`（含 `packages[""]` 根包记录）的名称统一为 `bangbang-reader-v2`、版本均为 `2.0.1`，`lockfileVersion` 为 3；锁文件相对 P2-02 仅同步名称元数据（顶层 `name` 与根包记录 `name`，以及 npm 10 规范化的键顺序），27 个包条目的版本、`resolved`、`integrity`、`optional` 等零变化。仅修正在 npm **10.x** 下进行并固定主版本 10（本地 npm 10.9.9；公开库 `.github/workflows/frontend-npm.yml` 两个 job 在安装前执行 `npm install -g npm@10 --no-audit --no-fund`）。干净环境下 `npm ci` 与 `npm install --package-lock-only --ignore-scripts` 均不改写锁文件；`node work/check_npm.mjs` 同步核对 `package.json`、锁文件顶层与根包记录的名称/版本一致，并校验当前 npm 主版本为 10。
 - `Launcher/symlinks.json` 同步为新锁文件唯一 `.bin` 记录（`esbuild`）；`THIRD_PARTY_MANIFEST` 的 `build_tools.npm` 仅 `esbuild`、`lab_npm` 为 `node-llama-cpp`，静态资源上游包登记在各组件 `source_packages` 并由 `check_licenses.py` 对照 `work/vendor` 锁定版本校验；`test_licenses` 增负例后 13/13。
 
 ## 验收
