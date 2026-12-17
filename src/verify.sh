@@ -21,3 +21,6 @@ if grep -Eq '^(FAIL|ERROR)' "$ai"; then exit 1; fi
 privacy="output/playwright/accept_privacy.log"
 python -u work/test_privacy.py "$url" | tee "$privacy"
 if grep -Eq '^(FAIL|ERROR)' "$privacy"; then exit 1; fi
+backup="output/playwright/accept_backup.log"
+python -u work/test_backup.py "$url" | tee "$backup"
+if grep -Eq '^(FAIL|ERROR)' "$backup"; then exit 1; fi

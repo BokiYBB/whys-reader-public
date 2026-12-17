@@ -485,6 +485,310 @@ function combine(local, source) {
   };
 }
 
+// src/backup.js
+var MAX_BACKUP_BYTES = 16 * 1024 * 1024;
+var MAX_BACKUP_MB = 16;
+var ENVELOPE_FORMAT = "why1980-v1";
+var PAYLOAD_VERSION = 2;
+var PAYLOAD_KIND = "why1980-backup";
+var TOKEN_FIELD = "resetToken";
+var MAX_TEXT = 2e6;
+var MAX_KEY = 300;
+var MAX_ENTRIES = 2e5;
+var encoder = new TextEncoder();
+var isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var own = (obj, key2) => Object.prototype.hasOwnProperty.call(obj, key2);
+var fail = (message) => {
+  throw Error(message);
+};
+var textBytes = (text) => encoder.encode(text).byteLength;
+var BOOL_SETTINGS = ["guide", "terms", "correction", "science", "history", "related", "night", "classic", "printNotes"];
+var NUM_SETTINGS = { size: [12, 60, true], line: [1, 4, false], zoom: [60, 215, true], pinyin: [0, 3, true], notes: [0, 2, true] };
+var LAYOUTS = ["flow", "page", "compare"];
+var COLLECTIONS = ["settings", "memos", "drafts", "errata", "favs", "concepts", "words", "learned", "history", "progress", "anchors"];
+var WRITING = ["memos", "drafts", "errata"];
+function fromB64(text, what) {
+  if (typeof text !== "string" || !text || text.length % 4 !== 0 || text.length > MAX_BACKUP_BYTES * 2)
+    fail("\u5907\u4EFD\u6587\u4EF6\u683C\u5F0F\u65E0\u6548\uFF08" + what + "\u7F16\u7801\uFF09");
+  const pad = text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0;
+  const bodyLen = text.length - pad;
+  for (let i = 0; i < bodyLen; i++) {
+    const c = text.charCodeAt(i);
+    const ok = c >= 65 && c <= 90 || c >= 97 && c <= 122 || c >= 48 && c <= 57 || c === 43 || c === 47;
+    if (!ok) fail("\u5907\u4EFD\u6587\u4EF6\u683C\u5F0F\u65E0\u6548\uFF08" + what + "\u7F16\u7801\uFF09");
+  }
+  try {
+    const bin = atob(text);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    fail("\u5907\u4EFD\u6587\u4EF6\u683C\u5F0F\u65E0\u6548\uFF08" + what + "\u7F16\u7801\uFF09");
+  }
+}
+function parseEnvelope(text) {
+  if (typeof text !== "string" || !text) fail("\u5907\u4EFD\u6587\u4EF6\u5185\u5BB9\u4E3A\u7A7A");
+  if (textBytes(text) > MAX_BACKUP_BYTES) fail("\u5907\u4EFD\u6587\u4EF6\u8D85\u8FC7 " + MAX_BACKUP_MB + " MB \u4E0A\u9650");
+  let box;
+  try {
+    box = JSON.parse(text);
+  } catch {
+    fail("\u5907\u4EFD\u6587\u4EF6\u4E0D\u662F\u6709\u6548\u7684 JSON");
+  }
+  if (!isPlain(box)) fail("\u5907\u4EFD\u6587\u4EF6\u683C\u5F0F\u65E0\u6548");
+  for (const key2 of Object.keys(box))
+    if (!["format", "iv", "salt", "cipher"].includes(key2)) fail("\u5907\u4EFD\u6587\u4EF6\u5305\u542B\u672A\u77E5\u5B57\u6BB5\uFF1A" + key2.slice(0, 30));
+  if (box.format !== ENVELOPE_FORMAT) fail("\u6587\u4EF6\u683C\u5F0F\u4E0D\u5339\u914D");
+  const iv = fromB64(box.iv, "iv");
+  const salt = fromB64(box.salt, "salt");
+  const cipher = fromB64(box.cipher, "\u5BC6\u6587");
+  if (iv.length !== 12) fail("\u5907\u4EFD\u6587\u4EF6\u683C\u5F0F\u65E0\u6548\uFF08iv \u957F\u5EA6\uFF09");
+  if (salt.length !== 16) fail("\u5907\u4EFD\u6587\u4EF6\u683C\u5F0F\u65E0\u6548\uFF08salt \u957F\u5EA6\uFF09");
+  if (cipher.length < 17) fail("\u5907\u4EFD\u6587\u4EF6\u683C\u5F0F\u65E0\u6548\uFF08\u5BC6\u6587\u957F\u5EA6\uFF09");
+  return { iv, salt, cipher };
+}
+function makeBudget() {
+  let total = 0;
+  return (count) => {
+    total += count;
+    if (total > MAX_ENTRIES) fail("\u5907\u4EFD\u6761\u76EE\u6570\u91CF\u8D85\u51FA\u4E0A\u9650");
+  };
+}
+function validKey(key2, where) {
+  if (typeof key2 !== "string" || !key2 || key2.length > MAX_KEY || /[\u0000-\u001f]/.test(key2))
+    fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u952E\u540D\u65E0\u6548");
+  return key2;
+}
+function validateSettings(value) {
+  if (!isPlain(value)) fail("\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u8BBE\u7F6E\u683C\u5F0F\u65E0\u6548");
+  const out = {};
+  for (const key2 of Object.keys(value)) {
+    const v = value[key2];
+    if (BOOL_SETTINGS.includes(key2)) {
+      if (typeof v !== "boolean") fail('\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u8BBE\u7F6E "' + key2 + '" \u5E94\u4E3A\u5E03\u5C14\u503C');
+      out[key2] = v;
+    } else if (key2 === "layout") {
+      if (typeof v !== "string" || !LAYOUTS.includes(v)) fail("\u5907\u4EFD\u4E2D\u7684\u7248\u5F0F\u8BBE\u7F6E\u65E0\u6548");
+      out[key2] = v;
+    } else if (own(NUM_SETTINGS, key2)) {
+      const [min, max, int] = NUM_SETTINGS[key2];
+      if (typeof v !== "number" || !Number.isFinite(v) || int && !Number.isInteger(v) || v < min || v > max)
+        fail('\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u8BBE\u7F6E "' + key2 + '" \u6570\u503C\u65E0\u6548\u6216\u8D85\u51FA\u8303\u56F4');
+      out[key2] = v;
+    } else fail("\u5907\u4EFD\u5305\u542B\u672A\u77E5\u7684\u9605\u8BFB\u8BBE\u7F6E\u9879\uFF1A" + String(key2).slice(0, 30));
+  }
+  return out;
+}
+function validRange(value, where) {
+  if (value === void 0 || value === null) return null;
+  if (!isPlain(value)) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u8303\u56F4\u683C\u5F0F\u65E0\u6548");
+  for (const key2 of Object.keys(value))
+    if (!["start", "end"].includes(key2)) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u8303\u56F4\u5305\u542B\u672A\u77E5\u5B57\u6BB5");
+  const { start, end } = value;
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end > MAX_TEXT)
+    fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u8303\u56F4\u65E0\u6548");
+  return { start, end };
+}
+function validateRecord(value, where) {
+  if (!isPlain(value)) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u683C\u5F0F\u65E0\u6548");
+  for (const key2 of Object.keys(value))
+    if (!["text", "quote", "range"].includes(key2)) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u5305\u542B\u672A\u77E5\u5B57\u6BB5");
+  if (typeof value.text !== "string" || value.text.length > MAX_TEXT) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u6587\u5B57\u5185\u5BB9\u65E0\u6548\u6216\u8FC7\u957F");
+  if (typeof value.quote !== "string" || value.quote.length > MAX_TEXT) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u5F15\u6587\u5185\u5BB9\u65E0\u6548\u6216\u8FC7\u957F");
+  const out = { text: value.text, quote: value.quote };
+  const range = validRange(value.range, where);
+  if (range) out.range = range;
+  else if (own(value, "range")) out.range = null;
+  return out;
+}
+function mapTimestamps(value, where, budget) {
+  if (!isPlain(value)) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u683C\u5F0F\u65E0\u6548");
+  const entries = Object.entries(value);
+  budget(entries.length);
+  const out = {};
+  for (const [key2, v] of entries) {
+    validKey(key2, where);
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > Number.MAX_SAFE_INTEGER)
+      fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u8BB0\u5F55\u503C\u65E0\u6548");
+    out[key2] = v;
+  }
+  return out;
+}
+function mapText(value, where, budget) {
+  if (!isPlain(value)) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u683C\u5F0F\u65E0\u6548");
+  const entries = Object.entries(value);
+  budget(entries.length);
+  const out = {};
+  for (const [key2, v] of entries) {
+    validKey(key2, where);
+    if (typeof v !== "string" || v.length > 1e3) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u8BB0\u5F55\u503C\u65E0\u6548");
+    out[key2] = v;
+  }
+  return out;
+}
+function mapRecords(value, where, budget) {
+  if (!isPlain(value)) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u683C\u5F0F\u65E0\u6548");
+  const entries = Object.entries(value);
+  budget(entries.length);
+  const out = {};
+  for (const [key2, v] of entries) {
+    validKey(key2, where);
+    if (!key2.includes("/")) fail("\u5907\u4EFD\u4E2D\u7684" + where + "\u952E\u540D\u65E0\u6548");
+    out[key2] = validateRecord(v, where);
+  }
+  return out;
+}
+function mapAnchors(value, budget) {
+  if (!isPlain(value)) fail("\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u4F4D\u7F6E\u683C\u5F0F\u65E0\u6548");
+  const entries = Object.entries(value);
+  budget(entries.length);
+  const out = {};
+  for (const [key2, v] of entries) {
+    validKey(key2, "\u9605\u8BFB\u4F4D\u7F6E");
+    if (!isPlain(v)) fail("\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u4F4D\u7F6E\u683C\u5F0F\u65E0\u6548");
+    for (const field of Object.keys(v))
+      if (!["y", "layout", "node", "offset"].includes(field)) fail("\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u4F4D\u7F6E\u5305\u542B\u672A\u77E5\u5B57\u6BB5");
+    const { y, layout, node: node2, offset } = v;
+    if (typeof y !== "number" || !Number.isFinite(y) || y < 0) fail("\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u4F4D\u7F6E\u6570\u503C\u65E0\u6548");
+    if (layout !== void 0 && (typeof layout !== "string" || !LAYOUTS.includes(layout)))
+      fail("\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u4F4D\u7F6E\u7248\u5F0F\u65E0\u6548");
+    if (node2 !== void 0 && node2 !== null && (typeof node2 !== "string" || node2.length > 2e3))
+      fail("\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u4F4D\u7F6E\u8282\u70B9\u65E0\u6548");
+    if (offset !== void 0 && (typeof offset !== "number" || !Number.isFinite(offset)))
+      fail("\u5907\u4EFD\u4E2D\u7684\u9605\u8BFB\u4F4D\u7F6E\u504F\u79FB\u65E0\u6548");
+    const item = { y };
+    if (layout !== void 0) item.layout = layout;
+    if (node2 !== void 0) item.node = node2;
+    if (offset !== void 0) item.offset = offset;
+    out[key2] = item;
+  }
+  return out;
+}
+function mapVersions(value, budget) {
+  if (!isPlain(value)) fail("\u5907\u4EFD\u4E2D\u7684\u51B2\u7A81\u526F\u672C\u683C\u5F0F\u65E0\u6548");
+  const entries = Object.entries(value);
+  budget(entries.length);
+  const out = {};
+  for (const [id, v] of entries) {
+    if (typeof id !== "string" || !id || id.length > MAX_TEXT + 1e3) fail("\u5907\u4EFD\u4E2D\u7684\u51B2\u7A81\u526F\u672C\u952E\u540D\u65E0\u6548");
+    if (!isPlain(v)) fail("\u5907\u4EFD\u4E2D\u7684\u51B2\u7A81\u526F\u672C\u683C\u5F0F\u65E0\u6548");
+    for (const field of Object.keys(v))
+      if (!["field", "key", "value", "time"].includes(field)) fail("\u5907\u4EFD\u4E2D\u7684\u51B2\u7A81\u526F\u672C\u5305\u542B\u672A\u77E5\u5B57\u6BB5");
+    if (!WRITING.includes(v.field)) fail("\u5907\u4EFD\u4E2D\u7684\u51B2\u7A81\u526F\u672C\u7C7B\u578B\u65E0\u6548");
+    validKey(v.key, "\u51B2\u7A81\u526F\u672C");
+    if (!v.key.includes("/")) fail("\u5907\u4EFD\u4E2D\u7684\u51B2\u7A81\u526F\u672C\u952E\u540D\u65E0\u6548");
+    if (typeof v.time !== "number" || !Number.isFinite(v.time) || v.time < 0)
+      fail("\u5907\u4EFD\u4E2D\u7684\u51B2\u7A81\u526F\u672C\u65F6\u95F4\u65E0\u6548");
+    out[id] = { field: v.field, key: v.key, value: validateRecord(v.value, "\u51B2\u7A81\u526F\u672C"), time: v.time };
+  }
+  return out;
+}
+function mapClocks(value, budget) {
+  if (!isPlain(value)) fail("\u5907\u4EFD\u4E2D\u7684\u4FEE\u6539\u65F6\u95F4\u683C\u5F0F\u65E0\u6548");
+  const out = {};
+  for (const field of Object.keys(value)) {
+    if (!COLLECTIONS.includes(field)) fail("\u5907\u4EFD\u4E2D\u7684\u4FEE\u6539\u65F6\u95F4\u5305\u542B\u672A\u77E5\u96C6\u5408");
+    out[field] = mapTimestamps(value[field], "\u4FEE\u6539\u65F6\u95F4", budget);
+  }
+  return out;
+}
+function validateState(input, { ids, checkLast = true, allowToken = false, strict = false } = {}) {
+  if (!isPlain(input)) fail("\u5907\u4EFD\u4E2D\u7684\u4E66\u623F\u72B6\u6001\u683C\u5F0F\u65E0\u6548");
+  const allowed = [
+    "settings",
+    "favs",
+    "words",
+    "memos",
+    "drafts",
+    "errata",
+    "concepts",
+    "learned",
+    "history",
+    "progress",
+    "anchors",
+    "versions",
+    "clocks",
+    "last",
+    "time",
+    "lastTime"
+  ];
+  for (const key2 of Object.keys(input)) {
+    if (key2 === TOKEN_FIELD && allowToken) {
+      if (typeof input[key2] !== "string") fail("\u5907\u4EFD\u4E2D\u7684\u6E05\u9664\u4EE4\u724C\u683C\u5F0F\u65E0\u6548");
+      continue;
+    }
+    if (!allowed.includes(key2)) fail("\u5907\u4EFD\u4E2D\u7684\u4E66\u623F\u72B6\u6001\u5305\u542B\u672A\u77E5\u5B57\u6BB5\uFF1A" + String(key2).slice(0, 30));
+  }
+  const required = ["settings", "favs", "words", "memos", "history", "last", "time"];
+  if (strict) required.push("drafts", "errata", "concepts", "learned", "progress", "anchors", "versions", "clocks", "lastTime");
+  for (const key2 of required) if (!own(input, key2)) fail("\u5907\u4EFD\u5185\u5BB9\u4E0D\u5B8C\u6574\uFF1A\u7F3A\u5C11 " + key2);
+  if (typeof input.time !== "number" || !Number.isFinite(input.time) || input.time < 0 || input.time > Number.MAX_SAFE_INTEGER)
+    fail("\u5907\u4EFD\u4E2D\u7684\u8BB0\u5F55\u65F6\u95F4\u65E0\u6548");
+  const lastTime = input.lastTime === void 0 ? input.time : input.lastTime;
+  if (typeof lastTime !== "number" || !Number.isFinite(lastTime) || lastTime < 0 || lastTime > Number.MAX_SAFE_INTEGER)
+    fail("\u5907\u4EFD\u4E2D\u7684\u8BB0\u5F55\u65F6\u95F4\u65E0\u6548");
+  if (typeof input.last !== "string" || input.last.length > MAX_KEY) fail("\u5907\u4EFD\u4E2D\u7684\u7EED\u8BFB\u4F4D\u7F6E\u683C\u5F0F\u65E0\u6548");
+  if (checkLast && input.last && ids && !ids.has(input.last)) fail("\u5907\u4EFD\u4E2D\u7684\u7EED\u8BFB\u4F4D\u7F6E\u6307\u5411\u4E0D\u5B58\u5728\u7684\u7BC7\u76EE");
+  const budget = makeBudget();
+  const state2 = {
+    settings: validateSettings(input.settings),
+    favs: mapTimestamps(input.favs, "\u6536\u85CF", budget),
+    words: mapText(input.words, "\u751F\u5B57\u672C", budget),
+    memos: mapRecords(input.memos, "\u7B14\u8BB0", budget),
+    drafts: input.drafts === void 0 ? {} : mapRecords(input.drafts, "\u8349\u7A3F", budget),
+    errata: input.errata === void 0 ? {} : mapRecords(input.errata, "\u52D8\u8BEF", budget),
+    concepts: input.concepts === void 0 ? {} : mapTimestamps(input.concepts, "\u6536\u85CF\u6982\u5FF5", budget),
+    learned: input.learned === void 0 ? {} : mapText(input.learned, "\u8BC6\u5B57\u8BB0\u5F55", budget),
+    history: mapTimestamps(input.history, "\u9605\u8BFB\u8DB3\u8FF9", budget),
+    progress: input.progress === void 0 ? {} : mapTimestamps(input.progress, "\u9605\u8BFB\u8FDB\u5EA6", budget),
+    anchors: input.anchors === void 0 ? {} : mapAnchors(input.anchors, budget),
+    versions: input.versions === void 0 ? {} : mapVersions(input.versions, budget),
+    clocks: input.clocks === void 0 ? {} : mapClocks(input.clocks, budget),
+    last: input.last,
+    time: input.time,
+    lastTime
+  };
+  return prepare(state2);
+}
+function validatePayload(obj, { ids } = {}) {
+  if (!isPlain(obj)) fail("\u5907\u4EFD\u5185\u5BB9\u7ED3\u6784\u65E0\u6548");
+  let version = 1;
+  if (own(obj, "version")) {
+    if (obj.version !== PAYLOAD_VERSION) fail("\u5907\u4EFD\u7248\u672C\u4E0D\u53D7\u652F\u6301");
+    version = PAYLOAD_VERSION;
+  }
+  const allowed = version === 2 ? ["version", "kind", "exportedAt", "user", "state"] : ["user", "state"];
+  for (const key2 of Object.keys(obj))
+    if (!allowed.includes(key2)) fail("\u5907\u4EFD\u5185\u5BB9\u5305\u542B\u672A\u77E5\u5B57\u6BB5\uFF1A" + String(key2).slice(0, 30));
+  if (version === 2) {
+    if (obj.kind !== PAYLOAD_KIND) fail("\u5907\u4EFD\u5185\u5BB9\u683C\u5F0F\u65E0\u6548");
+    if (typeof obj.exportedAt !== "string" || obj.exportedAt.length > 40) fail("\u5907\u4EFD\u5BFC\u51FA\u65F6\u95F4\u65E0\u6548");
+  }
+  if (typeof obj.user !== "string" || !obj.user.trim() || obj.user.length > 80) fail("\u5907\u4EFD\u4E2D\u7684\u4E66\u623F\u540D\u79F0\u65E0\u6548");
+  if (!isPlain(obj.state)) fail("\u5907\u4EFD\u4E2D\u7684\u4E66\u623F\u72B6\u6001\u683C\u5F0F\u65E0\u6548");
+  if (version === 2 && own(obj.state, TOKEN_FIELD)) fail("\u5907\u4EFD\u5185\u5BB9\u5305\u542B\u672C\u673A\u6E05\u9664\u4EE4\u724C");
+  const state2 = validateState(obj.state, {
+    ids,
+    allowToken: version === 1,
+    strict: version === 2,
+    checkLast: true
+  });
+  return { version, user: obj.user, state: state2 };
+}
+function buildPayload(user2, state2) {
+  if (typeof user2 !== "string" || !user2.trim() || user2.length > 80) fail("\u4E66\u623F\u540D\u79F0\u65E0\u6548");
+  if (!isPlain(state2)) fail("\u4E66\u623F\u72B6\u6001\u65E0\u6548");
+  const clean = structuredClone(state2);
+  delete clean[TOKEN_FIELD];
+  return {
+    version: PAYLOAD_VERSION,
+    kind: PAYLOAD_KIND,
+    exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    user: user2,
+    state: clean
+  };
+}
+
 // src/sync.js
 var $ = (id) => document.getElementById(id);
 var en = new TextEncoder();
@@ -494,7 +798,6 @@ var b64 = (a) => {
   for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.slice(i, i + 8192));
   return btoa(s);
 };
-var decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
 async function key(pass, salt) {
   if (pass.length < 10) throw Error("\u8BF7\u8BBE\u7F6E\u81F3\u5C11 10 \u4E2A\u5B57\u7B26\u7684\u5907\u4EFD\u53E3\u4EE4");
   const raw = await crypto.subtle.importKey("raw", en.encode(pass), "PBKDF2", false, ["deriveKey"]);
@@ -506,19 +809,34 @@ async function key(pass, salt) {
     ["encrypt", "decrypt"]
   );
 }
-async function vault(payload, pass, read = false) {
+async function vault(payload, pass, read = false, options = {}) {
   if (read) {
-    const box = JSON.parse(payload);
-    if (box.format !== "why1980-v1") throw Error("\u6587\u4EF6\u683C\u5F0F\u4E0D\u5339\u914D");
-    const json = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: decode(box.iv) },
-      await key(pass, decode(box.salt)),
-      decode(box.cipher)
-    );
-    const obj = JSON.parse(de.decode(json));
-    if (!obj.state || !obj.state.settings || !obj.state.history || !obj.state.memos || !obj.state.favs || !obj.state.words || !Number.isFinite(obj.state.time))
-      throw Error("\u5907\u4EFD\u5185\u5BB9\u4E0D\u5B8C\u6574");
-    return obj;
+    const box = parseEnvelope(payload);
+    if (pass.length < 10) throw Error("\u8BF7\u8BBE\u7F6E\u81F3\u5C11 10 \u4E2A\u5B57\u7B26\u7684\u5907\u4EFD\u53E3\u4EE4");
+    let buf;
+    try {
+      buf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: box.iv },
+        await key(pass, box.salt),
+        box.cipher
+      );
+    } catch {
+      throw Error("\u53E3\u4EE4\u9519\u8BEF\uFF0C\u6216\u5907\u4EFD\u6587\u4EF6\u5DF2\u635F\u574F");
+    }
+    if (buf.byteLength > MAX_BACKUP_BYTES) throw Error("\u5907\u4EFD\u5185\u5BB9\u8D85\u8FC7 " + MAX_BACKUP_MB + " MB \u4E0A\u9650");
+    let text;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+    } catch {
+      throw Error("\u5907\u4EFD\u5185\u5BB9\u7F16\u7801\u65E0\u6548");
+    }
+    let obj;
+    try {
+      obj = JSON.parse(text);
+    } catch {
+      throw Error("\u5907\u4EFD\u5185\u5BB9\u4E0D\u662F\u6709\u6548\u7684 JSON");
+    }
+    return validatePayload(obj, options);
   }
   const iv = crypto.getRandomValues(new Uint8Array(12)), salt = crypto.getRandomValues(new Uint8Array(16));
   const cipher = await crypto.subtle.encrypt(
@@ -533,18 +851,76 @@ async function vault(payload, pass, read = false) {
     cipher: b64(new Uint8Array(cipher))
   });
 }
-function settingsSync({ modal: modal2, state: state2, user: user2, toast: toast2, esc: esc2, restore, save: save2, readSnapshot: readSnapshot2, saveSnapshot: saveSnapshot2 }) {
+async function readLimitedText(resp) {
+  const len = resp.headers.get("content-length");
+  if (len && Number(len) > MAX_BACKUP_BYTES) {
+    try {
+      await resp.body?.cancel();
+    } catch {
+    }
+    throw Error("\u5907\u4EFD\u6587\u4EF6\u8D85\u8FC7 " + MAX_BACKUP_MB + " MB \u4E0A\u9650");
+  }
+  if (!resp.body) {
+    const text2 = await resp.text();
+    if (textBytes(text2) > MAX_BACKUP_BYTES) throw Error("\u5907\u4EFD\u6587\u4EF6\u8D85\u8FC7 " + MAX_BACKUP_MB + " MB \u4E0A\u9650");
+    return text2;
+  }
+  const reader = resp.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BACKUP_BYTES) {
+        try {
+          await reader.cancel();
+        } catch {
+        }
+        throw Error("\u5907\u4EFD\u6587\u4EF6\u8D85\u8FC7 " + MAX_BACKUP_MB + " MB \u4E0A\u9650");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+    }
+  }
+  const merged = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  const text = de.decode(merged);
+  if (textBytes(text) > MAX_BACKUP_BYTES) throw Error("\u5907\u4EFD\u6587\u4EF6\u8D85\u8FC7 " + MAX_BACKUP_MB + " MB \u4E0A\u9650");
+  return text;
+}
+function settingsSync({ modal: modal2, state: state2, user: user2, toast: toast2, esc: esc2, restore, save: save2, readSnapshot: readSnapshot2, ids }) {
   modal2(
     "\u540C\u6B65\u4E0E\u5907\u4EFD",
-    '<h3>\u4E2A\u4EBA\u9605\u8BFB\u8BB0\u5F55</h3><p>\u4F7F\u7528\u76F8\u540C\u7684\u5907\u4EFD\u53E3\u4EE4\uFF0C\u5728\u53E6\u4E00\u53F0\u8BBE\u5907\u4E0A\u6062\u590D\u6536\u85CF\u3001\u7B14\u8BB0\u548C\u9605\u8BFB\u8BB0\u5F55\u3002\u4E66\u7684\u6B63\u6587\u4E0D\u8FDB\u5165\u5907\u4EFD\u3002</p><p class="hint">\u52A0\u5BC6\u53EA\u7528\u4E8E\u5BFC\u51FA\u7684\u5907\u4EFD\u6587\u4EF6\uFF1B\u672C\u673A\u4E66\u623F\u8BB0\u5F55\u4E0E\u6062\u590D\u524D\u5FEB\u7167\u4ECD\u662F\u660E\u6587\uFF0C\u6E05\u9664\u4E2A\u4EBA\u6570\u636E\u8BF7\u7528\u300C\u6211\u7684\u4E66\u623F \u2192 \u6570\u636E\u4E0E\u9690\u79C1 \u2192 \u6E05\u9664\u6211\u7684\u4E66\u623F\u300D\u3002</p><label>\u8BFB\u53D6\u65B9\u5F0F<select id="restoreMode"><option value="merge">\u5408\u5E76\u8BB0\u5F55\uFF0C\u9010\u9879\u53D6\u8F83\u65B0\u7248\u672C</option><option value="replace">\u5B8C\u6574\u6062\u590D\uFF0C\u66FF\u6362\u5F53\u524D\u4E66\u623F</option></select></label><p class="hint">\u8BFB\u53D6\u524D\u81EA\u52A8\u4FDD\u7559\u4E00\u4EFD\u672C\u673A\u5FEB\u7167\u3002\u5408\u5E76\u4FDD\u7559\u5220\u9664\u8BB0\u5F55\uFF0C\u65E7\u7248\u5907\u4EFD\u6CA1\u6709\u9010\u6761\u65F6\u95F4\uFF0C\u51B2\u7A81\u7684\u6587\u5B57\u53EF\u5728\u4E0B\u65B9\u67E5\u770B\u3002</p><label>\u53E3\u4EE4<input class="grow" type="password" autocomplete="off" id="secret" placeholder="\u81F3\u5C11 10 \u4E2A\u5B57\u7B26\uFF0C\u8BF7\u59A5\u5584\u4FDD\u7BA1"></label><div class="flex"><button id="backup" class="main">\u4FDD\u5B58\u52A0\u5BC6\u6587\u4EF6</button><label class="btn">\u8BFB\u53D6\u5907\u4EFD<input type="file" id="restore" accept=".json" hidden></label></div><button id="undoRestore">\u64A4\u9500\u4E0A\u6B21\u6062\u590D</button><details id="copies"><summary>\u67E5\u770B\u51B2\u7A81\u526F\u672C</summary></details><h3>\u81EA\u6709 WebDAV \u540C\u6B65</h3><p class="hint">\u53EF\u9009\u3002\u586B\u5199\u5141\u8BB8\u672C\u7F51\u7AD9\u8DE8\u57DF GET / PUT \u7684 HTTPS \u6587\u4EF6\u5730\u5740\u3002\u4EC5\u5728\u70B9\u51FB\u65F6\u4F20\u8F93\u52A0\u5BC6\u6570\u636E\uFF0C\u5BC6\u94A5\u548C\u767B\u5F55\u4FE1\u606F\u4E0D\u4F1A\u4FDD\u5B58\u3002</p><label>\u6587\u4EF6<input class="grow" id="cloud" type="url" placeholder="https://\u2026/reading.json"></label><label>\u7528\u6237<input class="grow" id="login" autocomplete="off"></label><label>\u5E94\u7528\u5BC6\u7801<input class="grow" id="pass" type="password" autocomplete="off"></label><div class="flex"><button id="pull">\u8BFB\u53D6\u8FDC\u7AEF</button><button id="push">\u4E0A\u4F20\u5F53\u524D\u8BB0\u5F55</button></div><div id="syncstatus" class="note"></div>'
+    '<h3>\u4E2A\u4EBA\u9605\u8BFB\u8BB0\u5F55</h3><p>\u4F7F\u7528\u76F8\u540C\u7684\u5907\u4EFD\u53E3\u4EE4\uFF0C\u5728\u53E6\u4E00\u53F0\u8BBE\u5907\u4E0A\u6062\u590D\u6536\u85CF\u3001\u7B14\u8BB0\u548C\u9605\u8BFB\u8BB0\u5F55\u3002\u4E66\u7684\u6B63\u6587\u4E0D\u8FDB\u5165\u5907\u4EFD\u3002</p><p class="hint">\u52A0\u5BC6\u53EA\u7528\u4E8E\u5BFC\u51FA\u7684\u5907\u4EFD\u6587\u4EF6\uFF1B\u672C\u673A\u4E66\u623F\u8BB0\u5F55\u4E0E\u6062\u590D\u524D\u5FEB\u7167\u4ECD\u662F\u660E\u6587\uFF0C\u6E05\u9664\u4E2A\u4EBA\u6570\u636E\u8BF7\u7528\u300C\u6211\u7684\u4E66\u623F \u2192 \u6570\u636E\u4E0E\u9690\u79C1 \u2192 \u6E05\u9664\u6211\u7684\u4E66\u623F\u300D\u3002</p><label>\u8BFB\u53D6\u65B9\u5F0F<select id="restoreMode"><option value="merge">\u5408\u5E76\u8BB0\u5F55\uFF0C\u9010\u9879\u53D6\u8F83\u65B0\u7248\u672C</option><option value="replace">\u5B8C\u6574\u6062\u590D\uFF0C\u66FF\u6362\u5F53\u524D\u4E66\u623F</option></select></label><p class="hint">\u8BFB\u53D6\u524D\u81EA\u52A8\u4FDD\u7559\u4E00\u4EFD\u672C\u673A\u5FEB\u7167\u3002\u5408\u5E76\u4FDD\u7559\u5220\u9664\u8BB0\u5F55\uFF0C\u65E7\u7248\u5907\u4EFD\u6CA1\u6709\u9010\u6761\u65F6\u95F4\uFF0C\u51B2\u7A81\u7684\u6587\u5B57\u53EF\u5728\u4E0B\u65B9\u67E5\u770B\u3002</p><label>\u53E3\u4EE4<input class="grow" type="password" autocomplete="off" id="secret" placeholder="\u81F3\u5C11 10 \u4E2A\u5B57\u7B26\uFF0C\u8BF7\u59A5\u5584\u4FDD\u7BA1"></label><div class="flex"><button id="backup" class="main">\u4FDD\u5B58\u52A0\u5BC6\u6587\u4EF6</button><label class="btn">\u8BFB\u53D6\u5907\u4EFD<input type="file" id="restore" accept=".json" hidden></label></div><p class="hint">\u5907\u4EFD\u6587\u4EF6\u4F7F\u7528\u53E3\u4EE4\u52A0\u5BC6\uFF0C\u5927\u5C0F\u4E0A\u9650 ' + MAX_BACKUP_MB + ' MB\u3002\u8BFB\u53D6\u65F6\u4F1A\u6821\u9A8C\u683C\u5F0F\u3001\u5B57\u6BB5\u7C7B\u578B\u4E0E\u7EED\u8BFB\u4F4D\u7F6E\uFF1B\u53E3\u4EE4\u9519\u8BEF\u3001\u6821\u9A8C\u5931\u8D25\u6216\u5199\u5165\u5931\u8D25\u90FD\u4E0D\u4F1A\u6539\u52A8\u5F53\u524D\u4E66\u623F\u4E0E\u6062\u590D\u524D\u5FEB\u7167\u3002</p><button id="undoRestore">\u64A4\u9500\u4E0A\u6B21\u6062\u590D</button><details id="copies"><summary>\u67E5\u770B\u51B2\u7A81\u526F\u672C</summary></details><h3>\u81EA\u6709 WebDAV \u540C\u6B65</h3><p class="hint">\u53EF\u9009\u3002\u586B\u5199\u5141\u8BB8\u672C\u7F51\u7AD9\u8DE8\u57DF GET / PUT \u7684 HTTPS \u6587\u4EF6\u5730\u5740\u3002\u4EC5\u5728\u70B9\u51FB\u65F6\u4F20\u8F93\u52A0\u5BC6\u6570\u636E\uFF0C\u5BC6\u94A5\u548C\u767B\u5F55\u4FE1\u606F\u4E0D\u4F1A\u4FDD\u5B58\u3002</p><label>\u6587\u4EF6<input class="grow" id="cloud" type="url" placeholder="https://\u2026/reading.json"></label><label>\u7528\u6237<input class="grow" id="login" autocomplete="off"></label><label>\u5E94\u7528\u5BC6\u7801<input class="grow" id="pass" type="password" autocomplete="off"></label><div class="flex"><button id="pull">\u8BFB\u53D6\u8FDC\u7AEF</button><button id="push">\u4E0A\u4F20\u5F53\u524D\u8BB0\u5F55</button></div><div id="syncstatus" class="note"></div>'
   );
+  const fail2 = (err) => {
+    const msg = err && err.message ? err.message : String(err);
+    if ($("syncstatus")) $("syncstatus").textContent = "\u8BFB\u53D6\u5931\u8D25\uFF1A" + msg;
+    return msg;
+  };
   const pass = () => $("secret").value;
   const undo = $("undoRestore");
   undo.disabled = !readSnapshot2();
   undo.onclick = async () => {
-    const snap = readSnapshot2();
-    if (snap && confirm("\u6062\u590D\u5230\u4E0A\u6B21\u5BFC\u5165\u524D\u7684\u672C\u673A\u5FEB\u7167\uFF1F\u5F53\u524D\u8BB0\u5F55\u5C06\u4FDD\u5B58\u4E3A\u65B0\u7684\u5FEB\u7167\u3002")) await restore(snap);
-    else undo.disabled = !snap;
+    try {
+      const snap = readSnapshot2();
+      if (snap && confirm("\u6062\u590D\u5230\u4E0A\u6B21\u5BFC\u5165\u524D\u7684\u672C\u673A\u5FEB\u7167\uFF1F\u5F53\u524D\u8BB0\u5F55\u5C06\u4FDD\u5B58\u4E3A\u65B0\u7684\u5FEB\u7167\u3002")) {
+        await restore(snap);
+        if ($("syncstatus")) $("syncstatus").textContent = "\u5DF2\u6062\u590D\u5230\u4E0A\u6B21\u5BFC\u5165\u524D\u7684\u5FEB\u7167";
+      } else undo.disabled = !snap;
+    } catch (err) {
+      fail2(err);
+    }
   };
   const copies = $("copies");
   const entries = Object.values(state2.versions);
@@ -557,57 +933,89 @@ function settingsSync({ modal: modal2, state: state2, user: user2, toast: toast2
   }
   const exportJSON = () => {
     save2();
-    return vault({ user: user2, state: structuredClone(state2) }, pass());
+    return vault(buildPayload(user2, state2), pass());
   };
   const merge = async (file) => {
     const selector = $("restoreMode"), replace = selector.value === "replace";
-    const src = await vault(file, pass(), true);
-    if (selector !== $("restoreMode")) return;
+    if ($("syncstatus")) $("syncstatus").textContent = "\u6B63\u5728\u6821\u9A8C\u5907\u4EFD\u2026";
+    const src = await vault(file, pass(), true, { ids });
+    if (selector !== $("restoreMode")) {
+      if ($("syncstatus")) $("syncstatus").textContent = "";
+      return;
+    }
     save2();
-    const source = prepare(src.state);
-    const { result, summary } = replace ? { result: source, summary: "\u5B8C\u6574\u66FF\u6362\u5F53\u524D\u4E66\u623F\uFF0C\u5305\u62EC\u8BBE\u7F6E\u3001\u7B14\u8BB0\u4E0E\u7EED\u8BFB\u4F4D\u7F6E" } : combine(state2, source);
-    if (!confirm("\u8BFB\u53D6\u300C" + src.user + "\u300D\u7684\u5907\u4EFD\uFF1F\n" + summary + "\u3002\n\u5DF2\u81EA\u52A8\u9884\u7559\u64A4\u9500\u9009\u9879\u3002")) return;
+    const source = src.state;
+    const combined = replace ? null : combine(state2, source);
+    if (combined && combined.result.last && ids && !ids.has(combined.result.last))
+      throw Error("\u5907\u4EFD\u4E2D\u7684\u7EED\u8BFB\u4F4D\u7F6E\u6307\u5411\u4E0D\u5B58\u5728\u7684\u7BC7\u76EE");
+    const result = replace ? source : combined.result;
+    const summary = replace ? "\u5B8C\u6574\u66FF\u6362\u5F53\u524D\u4E66\u623F\uFF0C\u5305\u62EC\u8BBE\u7F6E\u3001\u7B14\u8BB0\u4E0E\u7EED\u8BFB\u4F4D\u7F6E" : combined.summary;
+    if (!confirm("\u8BFB\u53D6\u300C" + src.user + "\u300D\u7684\u5907\u4EFD\uFF1F\n" + summary + "\u3002\n\u5DF2\u81EA\u52A8\u9884\u7559\u64A4\u9500\u9009\u9879\u3002")) {
+      if ($("syncstatus")) $("syncstatus").textContent = "";
+      return;
+    }
     await restore(result);
     toast2(replace ? "\u5DF2\u5B8C\u6574\u6062\u590D\u4E66\u623F" : summary);
+    if ($("syncstatus")) $("syncstatus").textContent = replace ? "\u5DF2\u5B8C\u6574\u6062\u590D\u4E66\u623F" : "\u5DF2\u5408\u5E76\u6062\u590D\uFF1A" + summary;
   };
   $("backup").onclick = async () => {
-    const s = await exportJSON(), url2 = URL.createObjectURL(new Blob([s], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url2;
-    a.download = "\u9605\u8BFB\u5907\u4EFD-" + user2 + ".json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url2), 2500);
+    try {
+      const s = await exportJSON(), url2 = URL.createObjectURL(new Blob([s], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url2;
+      a.download = "\u9605\u8BFB\u5907\u4EFD-" + user2 + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url2), 2500);
+      if ($("syncstatus")) $("syncstatus").textContent = "\u5DF2\u751F\u6210\u52A0\u5BC6\u5907\u4EFD\uFF08" + user2 + "\uFF09";
+    } catch (err) {
+      fail2(err);
+    }
   };
   $("restore").onchange = async (ev) => {
     const f = ev.target.files[0];
     ev.target.value = "";
-    if (f) await merge(await f.text());
+    if (!f) return;
+    if (f.size > MAX_BACKUP_BYTES) {
+      fail2(Error("\u5907\u4EFD\u6587\u4EF6\u8D85\u8FC7 " + MAX_BACKUP_MB + " MB \u4E0A\u9650"));
+      return;
+    }
+    try {
+      const text = await f.text();
+      if (textBytes(text) > MAX_BACKUP_BYTES) throw Error("\u5907\u4EFD\u6587\u4EF6\u8D85\u8FC7 " + MAX_BACKUP_MB + " MB \u4E0A\u9650");
+      await merge(text);
+    } catch (err) {
+      fail2(err);
+    }
   };
   for (const name of ["push", "pull"])
     $(name).onclick = async () => {
-      const u = new URL($("cloud").value);
-      if (u.protocol !== "https:" || u.username || u.password)
-        throw Error("\u8BF7\u4F7F\u7528\u4E0D\u542B\u767B\u5F55\u51ED\u636E\u7684 HTTPS \u6587\u4EF6\u5730\u5740");
-      const headers = {};
-      if ($("login").value)
-        headers.Authorization = "Basic " + b64(en.encode($("login").value + ":" + $("pass").value));
-      const req = {
-        method: "GET",
-        headers,
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        redirect: "error",
-        cache: "no-store"
-      };
-      if (name === "push") {
-        if (!confirm("\u5C06\u5F53\u524D\u8BB0\u5F55\u52A0\u5BC6\u5199\u5165 " + u.host + "\uFF1F\u5DF2\u6709\u5907\u4EFD\u5C06\u88AB\u672C\u6B21\u4E0A\u4F20\u66FF\u6362\u3002")) return;
-        req.method = "PUT";
-        req.body = await exportJSON();
+      try {
+        const u = new URL($("cloud").value);
+        if (u.protocol !== "https:" || u.username || u.password)
+          throw Error("\u8BF7\u4F7F\u7528\u4E0D\u542B\u767B\u5F55\u51ED\u636E\u7684 HTTPS \u6587\u4EF6\u5730\u5740");
+        const headers = {};
+        if ($("login").value)
+          headers.Authorization = "Basic " + b64(en.encode($("login").value + ":" + $("pass").value));
+        const req = {
+          method: "GET",
+          headers,
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          redirect: "error",
+          cache: "no-store"
+        };
+        if (name === "push") {
+          if (!confirm("\u5C06\u5F53\u524D\u8BB0\u5F55\u52A0\u5BC6\u5199\u5165 " + u.host + "\uFF1F\u5DF2\u6709\u5907\u4EFD\u5C06\u88AB\u672C\u6B21\u4E0A\u4F20\u66FF\u6362\u3002")) return;
+          req.method = "PUT";
+          req.body = await exportJSON();
+        }
+        const resp = await fetch(u, req);
+        if (!resp.ok) throw Error("\u540C\u6B65\u5931\u8D25\uFF0CHTTP " + resp.status);
+        if (name === "pull") await merge(await readLimitedText(resp));
+        else $("syncstatus").textContent = "\u4E0A\u4F20\u5B8C\u6210\u3000" + (/* @__PURE__ */ new Date()).toLocaleString();
+      } catch (err) {
+        fail2(err);
       }
-      const resp = await fetch(u, req);
-      if (!resp.ok) throw Error("\u540C\u6B65\u5931\u8D25\uFF0CHTTP " + resp.status);
-      if (name === "pull") await merge(await resp.text());
-      else $("syncstatus").textContent = "\u4E0A\u4F20\u5B8C\u6210\u3000" + (/* @__PURE__ */ new Date()).toLocaleString();
     };
 }
 
@@ -1290,7 +1698,7 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
 // src/privacy.js
 var APP_KEY = "why1980.v3";
 var GUARD_KEY = "why1980.guard";
-var TOKEN_FIELD = "resetToken";
+var TOKEN_FIELD2 = "resetToken";
 var SNAPSHOT_PREFIX = APP_KEY + ".snapshot.";
 var newToken = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 var isPersonalKey = (key2) => key2 === APP_KEY || key2.startsWith(APP_KEY + ".");
@@ -1314,7 +1722,7 @@ function initGuard(storage = localStorage) {
     for (const key2 of keys2) {
       const obj = parseObject(storage.getItem(key2));
       if (!obj) continue;
-      if (obj[TOKEN_FIELD] !== existing) {
+      if (obj[TOKEN_FIELD2] !== existing) {
         storage.removeItem(key2);
         dropped.push(key2);
       }
@@ -1327,12 +1735,12 @@ function initGuard(storage = localStorage) {
     const obj = parseObject(storage.getItem(key2));
     if (!obj) continue;
     objects.push([key2, obj]);
-    if (!token && typeof obj[TOKEN_FIELD] === "string" && obj[TOKEN_FIELD]) token = obj[TOKEN_FIELD];
+    if (!token && typeof obj[TOKEN_FIELD2] === "string" && obj[TOKEN_FIELD2]) token = obj[TOKEN_FIELD2];
   }
   token = token || newToken();
   const migrated = [];
   for (const [key2, obj] of objects) {
-    obj[TOKEN_FIELD] = token;
+    obj[TOKEN_FIELD2] = token;
     storage.setItem(key2, JSON.stringify(obj));
     migrated.push(key2);
   }
@@ -1342,7 +1750,7 @@ function initGuard(storage = localStorage) {
 function stripToken(value) {
   if (!value || typeof value !== "object") return value;
   const copy = structuredClone(value);
-  delete copy[TOKEN_FIELD];
+  delete copy[TOKEN_FIELD2];
   return copy;
 }
 function clearPersonal(storage = localStorage) {
@@ -1406,7 +1814,7 @@ var readRecord = () => {
   if (!raw) return null;
   try {
     const obj = JSON.parse(raw);
-    if (obj && typeof obj === "object" && obj[TOKEN_FIELD] === guard) return obj;
+    if (obj && typeof obj === "object" && obj[TOKEN_FIELD2] === guard) return obj;
   } catch {
   }
   return null;
@@ -1416,7 +1824,7 @@ var savedRecord = (() => {
   return rec ? JSON.stringify(rec) : null;
 })();
 var state = readUser(savedRecord);
-state[TOKEN_FIELD] = guard;
+state[TOKEN_FIELD2] = guard;
 var pref = { ...defaults, zoom: 100, ...state.settings };
 var previousPref = { ...pref };
 function guardAlive() {
@@ -1435,7 +1843,7 @@ function ensureGuard() {
 }
 function persist(next) {
   if (!ensureGuard()) return false;
-  next[TOKEN_FIELD] = guard;
+  next[TOKEN_FIELD2] = guard;
   const encoded = JSON.stringify(next);
   localStorage.setItem(storageKey, encoded);
   savedRecord = encoded;
@@ -1456,24 +1864,27 @@ function readSnapshot() {
   if (!ensureGuard()) return null;
   const raw = localStorage.getItem(snapshotKey);
   if (!raw) return null;
+  let obj;
   try {
-    const obj = JSON.parse(raw);
-    if (obj && typeof obj === "object" && obj[TOKEN_FIELD] === guard) return prepare(obj);
+    obj = JSON.parse(raw);
   } catch {
+    localStorage.removeItem(snapshotKey);
+    return null;
   }
-  localStorage.removeItem(snapshotKey);
-  return null;
+  if (!obj || typeof obj !== "object" || Array.isArray(obj) || obj[TOKEN_FIELD2] !== guard) {
+    localStorage.removeItem(snapshotKey);
+    return null;
+  }
+  try {
+    return validateState(obj, { allowToken: true, checkLast: false });
+  } catch {
+    return null;
+  }
 }
-function saveSnapshot() {
-  if (!ensureGuard()) return false;
-  try {
-    const obj = structuredClone(state);
-    obj[TOKEN_FIELD] = guard;
-    localStorage.setItem(snapshotKey, JSON.stringify(obj));
-    return true;
-  } catch {
-    return false;
-  }
+function storageFailure(err, message) {
+  const quota = err && (err.name === "QuotaExceededError" || err.name === "NS_ERROR_DOM_QUOTA_REACHED" || err.code === 22);
+  if (quota) return Error(message || "\u672C\u673A\u5B58\u50A8\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u672A\u80FD\u5B8C\u6210\u6062\u590D\uFF1B\u539F\u4E66\u623F\u4E0E\u5FEB\u7167\u4FDD\u6301\u4E0D\u53D8");
+  return err instanceof Error ? err : Error(String(err));
 }
 window.addEventListener("storage", (ev) => {
   if ((ev.key === null || ev.key === GUARD_KEY) && localStorage.getItem(GUARD_KEY) !== guard) stall();
@@ -2046,7 +2457,7 @@ async function scores(q) {
         else resolve(ev.data);
       }
     };
-    const fail = (ev) => {
+    const fail2 = (ev) => {
       clean();
       semantic.terminate();
       semantic = null;
@@ -2054,10 +2465,10 @@ async function scores(q) {
     };
     function clean() {
       semantic?.removeEventListener("message", done);
-      semantic?.removeEventListener("error", fail);
+      semantic?.removeEventListener("error", fail2);
     }
     semantic.addEventListener("message", done);
-    semantic.addEventListener("error", fail);
+    semantic.addEventListener("error", fail2);
     semantic.postMessage({ q, id });
   });
 }
@@ -3069,19 +3480,39 @@ async function act(name, val = "", el = null) {
         toast,
         esc,
         readSnapshot,
-        saveSnapshot,
+        ids: new Set(byId.keys()),
         restore: (obj) => {
-          if (!byId.has(obj.last)) throw Error("\u5907\u4EFD\u4E2D\u7684\u7EED\u8BFB\u4F4D\u7F6E\u65E0\u6548");
-          if (!saveSnapshot()) return;
-          if (!persist(obj)) return;
-          state = obj;
-          pref = { ...defaults, zoom: 100, ...obj.settings };
+          if (!ensureGuard()) return false;
+          const next = validateState(obj, { ids: new Set(byId.keys()), allowToken: true });
+          const previousRaw = localStorage.getItem(storageKey);
+          const snapRaw = previousRaw || JSON.stringify(Object.assign(structuredClone(state), { [TOKEN_FIELD2]: guard }));
+          next[TOKEN_FIELD2] = guard;
+          const encoded = JSON.stringify(next);
+          try {
+            localStorage.setItem(storageKey, encoded);
+          } catch (err) {
+            throw storageFailure(err);
+          }
+          try {
+            localStorage.setItem(snapshotKey, snapRaw);
+          } catch (err) {
+            try {
+              if (previousRaw === null) localStorage.removeItem(storageKey);
+              else localStorage.setItem(storageKey, previousRaw);
+            } catch {
+            }
+            throw storageFailure(err, "\u672C\u673A\u5B58\u50A8\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u672A\u80FD\u4FDD\u5B58\u6062\u590D\u524D\u5FEB\u7167\uFF1B\u539F\u4E66\u623F\u4E0E\u5FEB\u7167\u4FDD\u6301\u4E0D\u53D8");
+          }
+          savedRecord = encoded;
+          state = next;
+          pref = { ...defaults, zoom: 100, ...next.settings };
           previousPref = { ...pref };
           temporaryPage = false;
           zoom = pref.zoom;
           ready = false;
           close(false);
-          return jump(state.last);
+          if (state.last) return jump(state.last);
+          location.reload();
         }
       });
       break;

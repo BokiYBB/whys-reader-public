@@ -23,6 +23,7 @@
 - `work/test_scope.py`：内容包启动验收（空库、单篇、无附加资料、旧续读失效回归）。
 - `work/test_model_integrity.py`：模型完整性实测（本地可切换故障服务 + Chromium；真实 1.06GB 模型、同长损坏、离线安装/重启/修复重试；需本地有模型）。
 - `work/test_privacy.py`：本机书房数据与隐私验收（持久化 Chromium 配置；虚构笔记/草稿/冲突副本/快照的说明面板、清除前导出、清离线与清书房边界、多标签页防回写、重开浏览器、旧版无令牌数据迁移与旧令牌丢弃）。
+- `work/test_backup.py`：备份读取校验验收（正常往返/合并/撤销、旧版 v1 兼容、错误类型与缺失引用、错误口令/密文篡改、信封错误、文件与 WebDAV 超限、配额不足与快照写入失败回滚）。
 - `work/esbuild-win/package.json`、`work/esbuild-win/package-lock.json`：锁定前端打包工具 esbuild 0.28.2。`src/build.sh` 优先使用 `work/esbuild-win/node_modules/.bin/esbuild`，否则使用根目录 `node_modules/.bin/esbuild`。
 
 ## 由构建生成、不入库的 `work/` 中间结果

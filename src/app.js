@@ -1,6 +1,7 @@
 import { labs, experiment } from './labs.js'
 import { prepare, commit } from './records.js'
 import { settingsSync } from './sync.js'
+import { validateState } from './backup.js'
 import { graph, pan } from './graph.js'
 import { offline } from './offline.js'
 import { GUARD_KEY, TOKEN_FIELD, initGuard, personalKeys, clearPersonal, stripToken } from './privacy.js'
@@ -129,23 +130,29 @@ function readSnapshot() {
   if (!ensureGuard()) return null
   const raw = localStorage.getItem(snapshotKey)
   if (!raw) return null
+  let obj
   try {
-    const obj = JSON.parse(raw)
-    if (obj && typeof obj === 'object' && obj[TOKEN_FIELD] === guard) return prepare(obj)
-  } catch {}
-  localStorage.removeItem(snapshotKey)
-  return null
-}
-function saveSnapshot() {
-  if (!ensureGuard()) return false
-  try {
-    const obj = structuredClone(state)
-    obj[TOKEN_FIELD] = guard
-    localStorage.setItem(snapshotKey, JSON.stringify(obj))
-    return true
+    obj = JSON.parse(raw)
   } catch {
-    return false
+    localStorage.removeItem(snapshotKey)
+    return null
   }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || obj[TOKEN_FIELD] !== guard) {
+    localStorage.removeItem(snapshotKey)
+    return null
+  }
+  try {
+    return validateState(obj, { allowToken: true, checkLast: false })
+  } catch {
+    return null
+  }
+}
+function storageFailure(err, message) {
+  const quota =
+    err &&
+    (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22)
+  if (quota) return Error(message || '本机存储空间不足，未能完成恢复；原书房与快照保持不变')
+  return err instanceof Error ? err : Error(String(err))
 }
 window.addEventListener('storage', (ev) => {
   if ((ev.key === null || ev.key === GUARD_KEY) && localStorage.getItem(GUARD_KEY) !== guard) stall()
@@ -2507,19 +2514,40 @@ async function act(name, val = '', el = null) {
         toast,
         esc,
         readSnapshot,
-        saveSnapshot,
+        ids: new Set(byId.keys()),
         restore: (obj) => {
-          if (!byId.has(obj.last)) throw Error('备份中的续读位置无效')
-          if (!saveSnapshot()) return
-          if (!persist(obj)) return
-          state = obj
-          pref = { ...defaults, zoom: 100, ...obj.settings }
+          if (!ensureGuard()) return false
+          const next = validateState(obj, { ids: new Set(byId.keys()), allowToken: true })
+          const previousRaw = localStorage.getItem(storageKey)
+          const snapRaw =
+            previousRaw ||
+            JSON.stringify(Object.assign(structuredClone(state), { [TOKEN_FIELD]: guard }))
+          next[TOKEN_FIELD] = guard
+          const encoded = JSON.stringify(next)
+          try {
+            localStorage.setItem(storageKey, encoded)
+          } catch (err) {
+            throw storageFailure(err)
+          }
+          try {
+            localStorage.setItem(snapshotKey, snapRaw)
+          } catch (err) {
+            try {
+              if (previousRaw === null) localStorage.removeItem(storageKey)
+              else localStorage.setItem(storageKey, previousRaw)
+            } catch {}
+            throw storageFailure(err, '本机存储空间不足，未能保存恢复前快照；原书房与快照保持不变')
+          }
+          savedRecord = encoded
+          state = next
+          pref = { ...defaults, zoom: 100, ...next.settings }
           previousPref = { ...pref }
           temporaryPage = false
           zoom = pref.zoom
           ready = false
           close(false)
-          return jump(state.last)
+          if (state.last) return jump(state.last)
+          location.reload()
         },
       })
       break
