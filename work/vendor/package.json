@@ -1,0 +1,13 @@
+{
+  "name": "why1980-vendor",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tool package to regenerate prebuilt third-party web assets (KaTeX, pinyin-pro, Wllama, ONNX Runtime Web); not installed by root npm ci",
+  "license": "MIT",
+  "dependencies": {
+    "@wllama/wllama": "2.3.7",
+    "katex": "0.19.1",
+    "onnxruntime-web": "1.31.1",
+    "pinyin-pro": "3.29.5"
+  }
+}

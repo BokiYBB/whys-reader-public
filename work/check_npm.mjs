@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// P2-01 Node 依赖安装与打包核对：在仓库根目录 npm ci 之后运行（四平台通用，仅用 Node 标准库与已安装 esbuild）。
+// P2-01/P2-02 根 Node 依赖安装与打包核对：在仓库根目录 npm ci 之后运行（四平台通用，仅用 Node 标准库与已安装 esbuild）。
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,17 +21,28 @@ function sha256(buf) {
 }
 
 const deps = Object.keys(pkg.dependencies || {});
-const badDeps = deps.filter((n) => n === 'node-llama-cpp' || n.startsWith('@node-llama-cpp/'));
-ok('根 package.json 不声明 node-llama-cpp 或平台专用包', badDeps.length === 0, deps.join(', '));
+ok('根 package.json 直接依赖仅 esbuild（主构建打包器）', deps.length === 1 && deps[0] === 'esbuild', deps.join(', '));
 const rootLockDeps = Object.keys(lock.packages?.['']?.dependencies || {});
 ok(
   '根 package-lock.json 根依赖与 package.json 一致',
   rootLockDeps.length === deps.length && deps.every((n) => rootLockDeps.includes(n)),
   `package.json ${deps.length} / lock ${rootLockDeps.length}`
 );
+
+const forbidden = ['node-llama-cpp', '@node-llama-cpp', 'protobufjs', 'onnxruntime-web', 'onnxruntime-common', '@wllama/wllama', 'katex', 'pinyin-pro', 'fflate', 'lunr', 'qrcode'];
+const lockNames = Object.keys(lock.packages || {}).filter((k) => k).map((k) => k.replace(/^node_modules\//, ''));
+const lockBad = lockNames.filter((n) => forbidden.some((f) => n === f || n.startsWith(f + '/')));
+ok('根锁文件不含实验/资源上游/未用依赖', lockBad.length === 0, lockBad.slice(0, 8).join(', ') || 'none');
 ok(
   'node_modules 未安装 node-llama-cpp / @node-llama-cpp',
   !existsSync(path.join(nm, 'node-llama-cpp')) && !existsSync(path.join(nm, '@node-llama-cpp'))
+);
+const top = existsSync(nm) ? readdirSync(nm).filter((n) => !n.startsWith('.')).sort() : [];
+const badTop = top.filter((n) => n !== 'esbuild' && n !== '@esbuild');
+ok(
+  'node_modules 顶层仅 esbuild 与 @esbuild（不含资源上游/未用依赖）',
+  top.includes('esbuild') && badTop.length === 0,
+  top.join(', ') || '(missing)'
 );
 
 const platform = `${process.platform}-${process.arch}`;

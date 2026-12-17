@@ -31,7 +31,8 @@ def link_or_copy(src, dst):
 def build_fixture(man, dest):
     paths = ['site/credits.txt', 'package.json', 'package-lock.json', 'Launcher/build-deps.txt',
              'THIRD_PARTY_MANIFEST.json', 'THIRD_PARTY_MANIFEST.md',
-             'work/lab/package.json', 'work/lab/package-lock.json']
+             'work/lab/package.json', 'work/lab/package-lock.json',
+             'work/vendor/package.json', 'work/vendor/package-lock.json']
     for c in man['components']:
         for f in c['files']:
             if f.get('required', True):
@@ -151,6 +152,28 @@ def main():
         mp.write_text(json.dumps(m2, ensure_ascii=False, indent=2), encoding='utf-8')
         rc, out = run_check(d, 'base')
         ok('实验工具包依赖未登记 lab_npm 时失败', rc != 0 and '未登记在 build_tools.lab_npm' in out, '')
+
+        # 负例 9：静态资源工具包声明未归类依赖
+        d = Path(tmp) / 'vendor_unclassified'
+        build_fixture(man, d)
+        p = d / 'work/vendor/package.json'
+        pkg = json.loads(p.read_text(encoding='utf-8'))
+        pkg['dependencies']['left-pad'] = '1.3.0'
+        unlink(p)
+        p.write_text(json.dumps(pkg, ensure_ascii=False, indent=2), encoding='utf-8')
+        rc, out = run_check(d, 'base')
+        ok('静态资源上游包未归类时失败', rc != 0 and 'work/vendor/package.json 依赖未归类' in out, '')
+
+        # 负例 10：静态资源工具包锁定版本与物料表不一致
+        d = Path(tmp) / 'vendor_version'
+        build_fixture(man, d)
+        p = d / 'work/vendor/package-lock.json'
+        lk = json.loads(p.read_text(encoding='utf-8'))
+        lk['packages']['node_modules/katex']['version'] = '0.18.0'
+        unlink(p)
+        p.write_text(json.dumps(lk, ensure_ascii=False, indent=2), encoding='utf-8')
+        rc, out = run_check(d, 'base')
+        ok('静态资源上游版本与物料表不一致时失败', rc != 0 and '静态资源上游版本与物料表不一致' in out, '')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     passed = sum(1 for _, c, _ in results if c)

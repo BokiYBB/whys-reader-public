@@ -61,7 +61,8 @@
       "work/test_sources.py",
       "src/source_meta.py",
       "work/check_npm.mjs",
-      "work/lab/*"
+      "work/lab/*",
+      "work/vendor/*"
     ],
     "note": "自有代码与文档按根目录 LICENSE（MIT）提供；site/app.js 为自有前端打包产物，第三方 KaTeX/pinyin-pro 以站点全局脚本方式加载，未把其代码打入 app.js。"
   },
@@ -656,24 +657,6 @@
         "version": "0.28.2",
         "license": "MIT",
         "note": "仅构建期：打包 site/app.js（src/build.sh）"
-      },
-      {
-        "name": "fflate",
-        "version": "0.8.4",
-        "license": "MIT",
-        "note": "package.json 声明；最终分发文件中不含其代码/产物"
-      },
-      {
-        "name": "lunr",
-        "version": "2.3.9",
-        "license": "MIT",
-        "note": "package.json 声明；最终分发文件中不含其代码/产物"
-      },
-      {
-        "name": "qrcode",
-        "version": "1.5.4",
-        "license": "MIT",
-        "note": "package.json 声明；最终分发文件中不含其代码/产物"
       }
     ],
     "python": [

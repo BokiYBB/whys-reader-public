@@ -183,9 +183,8 @@
 | npm 包 | 版本 | 许可 | 说明 |
 | --- | --- | --- | --- |
 | `esbuild` | 0.28.2 | MIT | 仅构建期：打包 site/app.js（src/build.sh） |
-| `fflate` | 0.8.4 | MIT | package.json 声明；最终分发文件中不含其代码/产物 |
-| `lunr` | 2.3.9 | MIT | package.json 声明；最终分发文件中不含其代码/产物 |
-| `qrcode` | 1.5.4 | MIT | package.json 声明；最终分发文件中不含其代码/产物 |
+
+静态资源上游 npm 包见各组件 `source_packages`；声明在独立工具包 `work/vendor/`（不随根 `npm ci` 安装；再生脚本 `work/vendor/sync.mjs`）。
 
 独立实验工具包 `work/lab/`（不参与主构建与验收，主 `package.json` 不安装；平台专用原生包由上游按平台选择）：
 

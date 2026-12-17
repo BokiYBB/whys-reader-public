@@ -6,7 +6,8 @@ WASM、模型权重、原生组件与通知文件，对照 THIRD_PARTY_MANIFEST.
 - 每个第三方组件都有许可依据与非空通知文件，通知文件内容含预期标记且摘要一致；
 - site/credits.txt 引用了全部组件与通知文件；
 - package.json / package-lock.json 声明依赖与 Launcher/build-deps.txt 已归入分发组件或构建期工具；
-- work/lab/package.json 独立实验工具包依赖登记在 build_tools.lab_npm，且不直接声明平台专用包。
+- work/lab/package.json 独立实验工具包依赖登记在 build_tools.lab_npm，且不直接声明平台专用包；
+- work/vendor/package.json 静态资源上游包登记为对应分发组件的 npm 来源，版本与组件一致。
 
 用法：
   python work/check_licenses.py                 # 校验当前仓库（git ls-files 为最终包文件集合）
@@ -92,6 +93,18 @@ def parse_lab_package(root):
     return deps, lp
 
 
+def parse_vendor_package(root):
+    p = root / 'work' / 'vendor' / 'package.json'
+    lock = root / 'work' / 'vendor' / 'package-lock.json'
+    if not p.is_file():
+        return None, {}
+    deps = json.loads(p.read_text(encoding='utf-8')).get('dependencies') or {}
+    vp = {}
+    if lock.is_file():
+        vp = (json.loads(lock.read_text(encoding='utf-8')).get('packages') or {})
+    return deps, vp
+
+
 def render_markdown(man):
     lines = []
     lines.append('# 第三方组件与打包资源物料表（THIRD_PARTY_MANIFEST）')
@@ -145,6 +158,8 @@ def render_markdown(man):
         lines.append('| --- | --- | --- | --- |')
         for t in bt['npm']:
             lines.append('| `%s` | %s | %s | %s |' % (t['name'], t['version'], t.get('license', ''), t.get('note', '')))
+        lines.append('')
+        lines.append('静态资源上游 npm 包见各组件 `source_packages`；声明在独立工具包 `work/vendor/`（不随根 `npm ci` 安装；再生脚本 `work/vendor/sync.mjs`）。')
         lines.append('')
     if bt.get('lab_npm'):
         lines.append('独立实验工具包 `work/lab/`（不参与主构建与验收，主 `package.json` 不安装；平台专用原生包由上游按平台选择）：')
@@ -388,9 +403,28 @@ def check(root, edition='auto', use_git=True):
             if bt_npm[name].get('version') != installed:
                 errors.append('构建工具版本与 package-lock 不一致：%s lock=%s manifest=%s' % (
                     name, installed, bt_npm[name].get('version')))
-    for name in sorted(source_pkgs):
-        if name not in deps:
-            errors.append('分发组件声明的 npm 来源不在 package.json 中：%s' % name)
+
+    vendor_deps, vendor_lock = parse_vendor_package(root)
+    for name in sorted(vendor_deps or {}):
+        if name not in source_pkgs:
+            errors.append('work/vendor/package.json 依赖未归类（应仅声明有分发资产的组件 npm 来源）：%s' % name)
+            continue
+        c, sp = source_pkgs[name]
+        installed = (vendor_lock.get('node_modules/' + name) or {}).get('version')
+        if installed != sp.get('version') or sp.get('version') != c.get('version'):
+            errors.append('静态资源上游版本与物料表不一致：%s installed=%s manifest=%s component=%s' % (
+                name, installed, sp.get('version'), c.get('version')))
+    if vendor_deps is not None:
+        for name in sorted(source_pkgs):
+            if name in vendor_deps and name in deps:
+                errors.append('静态资源上游包不应同时声明在根 package.json（应只在 work/vendor）：%s' % name)
+        for name in sorted(source_pkgs):
+            if name not in deps and name not in vendor_deps:
+                errors.append('分发组件声明的 npm 来源不在 package.json 或 work/vendor/package.json 中：%s' % name)
+    else:
+        for name in sorted(source_pkgs):
+            if name not in deps:
+                errors.append('分发组件声明的 npm 来源不在 package.json 或 work/vendor/package.json 中：%s' % name)
 
     py_deps = parse_build_deps(root)
     man_py = [(t['name'], t['version']) for t in man.get('build_tools', {}).get('python', [])]
@@ -429,9 +463,9 @@ def check(root, edition='auto', use_git=True):
         if len(errors) > 80:
             print('  ... 其余 %d 项省略' % (len(errors) - 80))
         return 1
-    print('OK: 许可物料表与最终分发文件一致（edition=%s）：组件 %d 个，第三方文件 %d 个，通知文件 %d 个，自有文件 %d 个，内容分类文件 %d 个，构建工具 npm %d 个 / 实验工具包 %d 个 / Python %d 个。' % (
+    print('OK: 许可物料表与最终分发文件一致（edition=%s）：组件 %d 个，第三方文件 %d 个，通知文件 %d 个，自有文件 %d 个，内容分类文件 %d 个，构建工具 npm %d 个 / 静态资源上游 %d 个 / 实验工具包 %d 个 / Python %d 个。' % (
         edition, len(man.get('components', [])), counts['component'], counts['notice'], counts['own'], counts['content'],
-        len(bt_npm), len(bt_lab), len(man_py)))
+        len(bt_npm), len(vendor_deps or {}), len(bt_lab), len(man_py)))
     return 0
 
 
