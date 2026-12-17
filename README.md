@@ -79,7 +79,7 @@ python src/manifest.py generate
 | 路径 | 说明 |
 | --- | --- |
 | `data/` | 24 册原始 PDF、`meta.json`（24 册分篇书签：篇名、起始 PDF 页、标题 y 坐标）、恢复的编者资料文件、`legacy/` 旧版功能元数据 |
-| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块；`manifest.py` 为总清单生成/校验工具（仅标准库）；`site/ai/integrity.js` 为离线与直接加载共用的模型摘要校验模块 |
+| `src/` | `extract.py` → `vectors.py` → `catalog.py`（合并旧版功能资料）→ `assemble.py` → `passages.py` → `pages.py` → `export.py` → esbuild 打包 `app.js` → `assets.py`；`app.js`、`offline.js` 等前端模块；`privacy.js` 定义本机个人数据范围、清除令牌与旧标签页回写保护；`manifest.py` 为总清单生成/校验工具（仅标准库）；`site/ai/integrity.js` 为离线与直接加载共用的模型摘要校验模块 |
 | `site/` | 站点产物：`vol/*.json`、`book.json`、`books.json`、`terms.json`、`cards.json`、`coverage.json`、`body-index.json`、`{0..23}/` 书页图、`plates/` 插图、`s/` 语义资源、`ai/` 可选 AI 运行时与模型（基础版清单不收录 `ai` 组）、`books/` 下载版 |
 | `work/` | 构建输入与验收工具（模型、分词器、对读数据、段落基准与验收脚本，详见 `BUILD_INPUTS.md`）；生成的中间缓存已忽略、不入库 |
 | `_archive_gpt/` | 旧 GPT 生成资料与旧脚本归档（不参与构建，也不进入站点） |
@@ -127,6 +127,22 @@ python Launcher/build.py smoke --exe <可执行文件>                 # 临时�
 
 修改 `Launcher/start.go` 或升级工具链后：先在 `build.py` 与 `launcher-build.json` 固定新版本，再运行 `python Launcher/build.py generate --go <go>` 重建六个目标并重写构建记录，随后 `python src/manifest.py generate` 更新总清单。六个启动器均为**未签名、未公证**，按分发目标另行处理。公开库的 `.github/workflows/launcher-build.yml` 在六个原生 GitHub 托管 runner 上从触发提交稀疏检出 `Launcher/`，用 Go 1.24.4 重建对应目标、比对记录并真实启动/访问/退出，日志与产物作为构建记录保留。
 
+## 数据保存与隐私（P1-07）
+
+书房个人数据保存在 `localStorage` 的 `why1980.v3.*` 键中（明文 JSON）：
+
+- `why1980.v3.<书房名>`：设置、笔记/划线、草稿、勘误、收藏、概念与生字、阅读足迹、进度、续读位置；`versions` 字段保存恢复冲突副本。
+- `why1980.v3.snapshot.<书房名>`：导入备份/撤销恢复前的本机快照。
+- `why1980.guard`：清除令牌，用于识别清除前打开的旧标签页与旧数据。
+
+这些数据不会自动上传；只有「数据备份」导出的文件按口令加密，本机书房记录本身未加密。共享设备上，或同一网站源（同一协议、域名与端口）下的其他页面均可读取/修改这些键；退出登录不会清除。**本机 Go 启动器（`http://127.0.0.1:18890`）是独立源；线上发布请使用独立域名/子域，不要与其他应用共用同一源**，否则同源页面可读风险无法由本应用消除。
+
+清理边界彼此独立：
+
+- 「我的书房 → 离线管理 → 清除全部离线资源」只删除 Cache Storage 中 `why1980-reader-*` 缓存与 `why1980.offline-v*` 键；**不会删除**笔记、草稿、冲突副本和快照。
+- 「我的书房 → 数据与隐私 → 清除我的书房…」先写入新清除令牌，再删除全部 `why1980.v3.*` 键（状态、冲突副本、草稿与全部恢复前快照等），不删除离线资源，其他网站/应用数据不受影响。清除前可导出笔记 Markdown，或导出含当前记录、冲突副本与恢复前快照的完整 JSON（明文，请妥善保管），也可打开加密备份。清除后旧标签页/旧状态/旧快照因令牌不符无法写回或恢复；当前页面与已打开的本页标签会重置。
+- 验收脚本：`python work/test_privacy.py <站点地址>`（已接入 `src/verify.sh`），覆盖数据说明、清除前导出、清离线/清书房边界、多标签页防回写、重开浏览器及旧版数据迁移。
+
 ## 验收
 
 ```bash
@@ -137,6 +153,7 @@ python work/test24.py http://127.0.0.1:18859/   # Chromium 端到端：24 册、
 python work/test_scope.py http://127.0.0.1:18859/  # 内容包启动验收：空库、单篇、无附加资料、旧续读失效、去掉 0-21 回归
 python work/test_ai.py http://127.0.0.1:18859/     # 基础版 / AI 完整版能力、入口与模型提示回归
 python work/test_model_integrity.py                # 仅本地有模型时：同长损坏、离线安装/重启、失败清理与修复重试实测（自起本地服务）
+python work/test_privacy.py http://127.0.0.1:18859/  # 书房数据与隐私：说明面板、清除前导出、清离线/清书房边界、多标签页防回写、重开浏览器
 # 或一并执行：bash src/verify.sh http://127.0.0.1:18859/
 ```
 

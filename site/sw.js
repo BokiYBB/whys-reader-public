@@ -1,3 +1,4 @@
+// 2026-12-17（P1-07）：前端更新数据与隐私面板后刷新离线外壳；缓存名保持不变，避免重新下载离线资源。
 const name = 'why1980-reader-20261215-r8',
   base = new URL(self.registration.scope)
 // The books and models are unchanged. Update an existing offline shell atomically.

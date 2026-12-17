@@ -231,14 +231,20 @@ export async function offline({ modal, books, cur, fmt, toast }) {
     stage.textContent = '已移除所选资源'
   }
   buttons[3].onclick = async () => {
-    if (active || !confirm('清除离线资源？书房记录及快照会保留。')) return
+    if (
+      active ||
+      !confirm(
+        '清除全部离线资源？\n只删除离线缓存（书籍、书页、模型等）与离线标记；笔记、草稿、冲突副本和恢复前快照会保留。\n书房个人数据请在「我的书房 → 数据与隐私」中单独导出或清除。',
+      )
+    )
+      return
     lock(true)
     pause.disabled = true
     for (const name of await caches.keys()) if (name.startsWith('why1980-reader-')) await caches.delete(name)
     for (const k of Object.keys(localStorage))
       if (k.startsWith('why1980.offline-v')) localStorage.removeItem(k)
     await scan()
-    stage.textContent = '已清除离线资源'
+    stage.textContent = '已清除离线资源（书房记录与快照仍保留，可在「数据与隐私」中清除）'
   }
   async function install(verify) {
     if (active) return toast('已有任务在运行')

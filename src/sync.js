@@ -55,17 +55,18 @@ export async function vault(payload, pass, read = false) {
     cipher: b64(new Uint8Array(cipher)),
   })
 }
-export function settingsSync({ modal, state, user, toast, esc, restore, save, snapshotKey }) {
+export function settingsSync({ modal, state, user, toast, esc, restore, save, readSnapshot, saveSnapshot }) {
   modal(
     '同步与备份',
-    '<h3>个人阅读记录</h3><p>使用相同的备份口令，在另一台设备上恢复收藏、笔记和阅读记录。书的正文不进入备份。</p><label>读取方式<select id="restoreMode"><option value="merge">合并记录，逐项取较新版本</option><option value="replace">完整恢复，替换当前书房</option></select></label><p class="hint">读取前自动保留一份本机快照。合并保留删除记录，旧版备份没有逐条时间，冲突的文字可在下方查看。</p><label>口令<input class="grow" type="password" autocomplete="off" id="secret" placeholder="至少 10 个字符，请妥善保管"></label><div class="flex"><button id="backup" class="main">保存加密文件</button><label class="btn">读取备份<input type="file" id="restore" accept=".json" hidden></label></div><button id="undoRestore">撤销上次恢复</button><details id="copies"><summary>查看冲突副本</summary></details><h3>自有 WebDAV 同步</h3><p class="hint">可选。填写允许本网站跨域 GET / PUT 的 HTTPS 文件地址。仅在点击时传输加密数据，密钥和登录信息不会保存。</p><label>文件<input class="grow" id="cloud" type="url" placeholder="https://…/reading.json"></label><label>用户<input class="grow" id="login" autocomplete="off"></label><label>应用密码<input class="grow" id="pass" type="password" autocomplete="off"></label><div class="flex"><button id="pull">读取远端</button><button id="push">上传当前记录</button></div><div id="syncstatus" class="note"></div>',
+    '<h3>个人阅读记录</h3><p>使用相同的备份口令，在另一台设备上恢复收藏、笔记和阅读记录。书的正文不进入备份。</p><p class="hint">加密只用于导出的备份文件；本机书房记录与恢复前快照仍是明文，清除个人数据请用「我的书房 → 数据与隐私 → 清除我的书房」。</p><label>读取方式<select id="restoreMode"><option value="merge">合并记录，逐项取较新版本</option><option value="replace">完整恢复，替换当前书房</option></select></label><p class="hint">读取前自动保留一份本机快照。合并保留删除记录，旧版备份没有逐条时间，冲突的文字可在下方查看。</p><label>口令<input class="grow" type="password" autocomplete="off" id="secret" placeholder="至少 10 个字符，请妥善保管"></label><div class="flex"><button id="backup" class="main">保存加密文件</button><label class="btn">读取备份<input type="file" id="restore" accept=".json" hidden></label></div><button id="undoRestore">撤销上次恢复</button><details id="copies"><summary>查看冲突副本</summary></details><h3>自有 WebDAV 同步</h3><p class="hint">可选。填写允许本网站跨域 GET / PUT 的 HTTPS 文件地址。仅在点击时传输加密数据，密钥和登录信息不会保存。</p><label>文件<input class="grow" id="cloud" type="url" placeholder="https://…/reading.json"></label><label>用户<input class="grow" id="login" autocomplete="off"></label><label>应用密码<input class="grow" id="pass" type="password" autocomplete="off"></label><div class="flex"><button id="pull">读取远端</button><button id="push">上传当前记录</button></div><div id="syncstatus" class="note"></div>',
   )
   const pass = () => $('secret').value
   const undo = $('undoRestore')
-  undo.disabled = !localStorage.getItem(snapshotKey)
+  undo.disabled = !readSnapshot()
   undo.onclick = async () => {
-    if (confirm('恢复到上次导入前的本机快照？当前记录将保存为新的快照。'))
-      await restore(prepare(JSON.parse(localStorage.getItem(snapshotKey))))
+    const snap = readSnapshot()
+    if (snap && confirm('恢复到上次导入前的本机快照？当前记录将保存为新的快照。')) await restore(snap)
+    else undo.disabled = !snap
   }
   const copies = $('copies')
   const entries = Object.values(state.versions)

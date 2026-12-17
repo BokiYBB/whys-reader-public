@@ -533,17 +533,18 @@ async function vault(payload, pass, read = false) {
     cipher: b64(new Uint8Array(cipher))
   });
 }
-function settingsSync({ modal: modal2, state: state2, user: user2, toast: toast2, esc: esc2, restore, save: save2, snapshotKey: snapshotKey2 }) {
+function settingsSync({ modal: modal2, state: state2, user: user2, toast: toast2, esc: esc2, restore, save: save2, readSnapshot: readSnapshot2, saveSnapshot: saveSnapshot2 }) {
   modal2(
     "\u540C\u6B65\u4E0E\u5907\u4EFD",
-    '<h3>\u4E2A\u4EBA\u9605\u8BFB\u8BB0\u5F55</h3><p>\u4F7F\u7528\u76F8\u540C\u7684\u5907\u4EFD\u53E3\u4EE4\uFF0C\u5728\u53E6\u4E00\u53F0\u8BBE\u5907\u4E0A\u6062\u590D\u6536\u85CF\u3001\u7B14\u8BB0\u548C\u9605\u8BFB\u8BB0\u5F55\u3002\u4E66\u7684\u6B63\u6587\u4E0D\u8FDB\u5165\u5907\u4EFD\u3002</p><label>\u8BFB\u53D6\u65B9\u5F0F<select id="restoreMode"><option value="merge">\u5408\u5E76\u8BB0\u5F55\uFF0C\u9010\u9879\u53D6\u8F83\u65B0\u7248\u672C</option><option value="replace">\u5B8C\u6574\u6062\u590D\uFF0C\u66FF\u6362\u5F53\u524D\u4E66\u623F</option></select></label><p class="hint">\u8BFB\u53D6\u524D\u81EA\u52A8\u4FDD\u7559\u4E00\u4EFD\u672C\u673A\u5FEB\u7167\u3002\u5408\u5E76\u4FDD\u7559\u5220\u9664\u8BB0\u5F55\uFF0C\u65E7\u7248\u5907\u4EFD\u6CA1\u6709\u9010\u6761\u65F6\u95F4\uFF0C\u51B2\u7A81\u7684\u6587\u5B57\u53EF\u5728\u4E0B\u65B9\u67E5\u770B\u3002</p><label>\u53E3\u4EE4<input class="grow" type="password" autocomplete="off" id="secret" placeholder="\u81F3\u5C11 10 \u4E2A\u5B57\u7B26\uFF0C\u8BF7\u59A5\u5584\u4FDD\u7BA1"></label><div class="flex"><button id="backup" class="main">\u4FDD\u5B58\u52A0\u5BC6\u6587\u4EF6</button><label class="btn">\u8BFB\u53D6\u5907\u4EFD<input type="file" id="restore" accept=".json" hidden></label></div><button id="undoRestore">\u64A4\u9500\u4E0A\u6B21\u6062\u590D</button><details id="copies"><summary>\u67E5\u770B\u51B2\u7A81\u526F\u672C</summary></details><h3>\u81EA\u6709 WebDAV \u540C\u6B65</h3><p class="hint">\u53EF\u9009\u3002\u586B\u5199\u5141\u8BB8\u672C\u7F51\u7AD9\u8DE8\u57DF GET / PUT \u7684 HTTPS \u6587\u4EF6\u5730\u5740\u3002\u4EC5\u5728\u70B9\u51FB\u65F6\u4F20\u8F93\u52A0\u5BC6\u6570\u636E\uFF0C\u5BC6\u94A5\u548C\u767B\u5F55\u4FE1\u606F\u4E0D\u4F1A\u4FDD\u5B58\u3002</p><label>\u6587\u4EF6<input class="grow" id="cloud" type="url" placeholder="https://\u2026/reading.json"></label><label>\u7528\u6237<input class="grow" id="login" autocomplete="off"></label><label>\u5E94\u7528\u5BC6\u7801<input class="grow" id="pass" type="password" autocomplete="off"></label><div class="flex"><button id="pull">\u8BFB\u53D6\u8FDC\u7AEF</button><button id="push">\u4E0A\u4F20\u5F53\u524D\u8BB0\u5F55</button></div><div id="syncstatus" class="note"></div>'
+    '<h3>\u4E2A\u4EBA\u9605\u8BFB\u8BB0\u5F55</h3><p>\u4F7F\u7528\u76F8\u540C\u7684\u5907\u4EFD\u53E3\u4EE4\uFF0C\u5728\u53E6\u4E00\u53F0\u8BBE\u5907\u4E0A\u6062\u590D\u6536\u85CF\u3001\u7B14\u8BB0\u548C\u9605\u8BFB\u8BB0\u5F55\u3002\u4E66\u7684\u6B63\u6587\u4E0D\u8FDB\u5165\u5907\u4EFD\u3002</p><p class="hint">\u52A0\u5BC6\u53EA\u7528\u4E8E\u5BFC\u51FA\u7684\u5907\u4EFD\u6587\u4EF6\uFF1B\u672C\u673A\u4E66\u623F\u8BB0\u5F55\u4E0E\u6062\u590D\u524D\u5FEB\u7167\u4ECD\u662F\u660E\u6587\uFF0C\u6E05\u9664\u4E2A\u4EBA\u6570\u636E\u8BF7\u7528\u300C\u6211\u7684\u4E66\u623F \u2192 \u6570\u636E\u4E0E\u9690\u79C1 \u2192 \u6E05\u9664\u6211\u7684\u4E66\u623F\u300D\u3002</p><label>\u8BFB\u53D6\u65B9\u5F0F<select id="restoreMode"><option value="merge">\u5408\u5E76\u8BB0\u5F55\uFF0C\u9010\u9879\u53D6\u8F83\u65B0\u7248\u672C</option><option value="replace">\u5B8C\u6574\u6062\u590D\uFF0C\u66FF\u6362\u5F53\u524D\u4E66\u623F</option></select></label><p class="hint">\u8BFB\u53D6\u524D\u81EA\u52A8\u4FDD\u7559\u4E00\u4EFD\u672C\u673A\u5FEB\u7167\u3002\u5408\u5E76\u4FDD\u7559\u5220\u9664\u8BB0\u5F55\uFF0C\u65E7\u7248\u5907\u4EFD\u6CA1\u6709\u9010\u6761\u65F6\u95F4\uFF0C\u51B2\u7A81\u7684\u6587\u5B57\u53EF\u5728\u4E0B\u65B9\u67E5\u770B\u3002</p><label>\u53E3\u4EE4<input class="grow" type="password" autocomplete="off" id="secret" placeholder="\u81F3\u5C11 10 \u4E2A\u5B57\u7B26\uFF0C\u8BF7\u59A5\u5584\u4FDD\u7BA1"></label><div class="flex"><button id="backup" class="main">\u4FDD\u5B58\u52A0\u5BC6\u6587\u4EF6</button><label class="btn">\u8BFB\u53D6\u5907\u4EFD<input type="file" id="restore" accept=".json" hidden></label></div><button id="undoRestore">\u64A4\u9500\u4E0A\u6B21\u6062\u590D</button><details id="copies"><summary>\u67E5\u770B\u51B2\u7A81\u526F\u672C</summary></details><h3>\u81EA\u6709 WebDAV \u540C\u6B65</h3><p class="hint">\u53EF\u9009\u3002\u586B\u5199\u5141\u8BB8\u672C\u7F51\u7AD9\u8DE8\u57DF GET / PUT \u7684 HTTPS \u6587\u4EF6\u5730\u5740\u3002\u4EC5\u5728\u70B9\u51FB\u65F6\u4F20\u8F93\u52A0\u5BC6\u6570\u636E\uFF0C\u5BC6\u94A5\u548C\u767B\u5F55\u4FE1\u606F\u4E0D\u4F1A\u4FDD\u5B58\u3002</p><label>\u6587\u4EF6<input class="grow" id="cloud" type="url" placeholder="https://\u2026/reading.json"></label><label>\u7528\u6237<input class="grow" id="login" autocomplete="off"></label><label>\u5E94\u7528\u5BC6\u7801<input class="grow" id="pass" type="password" autocomplete="off"></label><div class="flex"><button id="pull">\u8BFB\u53D6\u8FDC\u7AEF</button><button id="push">\u4E0A\u4F20\u5F53\u524D\u8BB0\u5F55</button></div><div id="syncstatus" class="note"></div>'
   );
   const pass = () => $("secret").value;
   const undo = $("undoRestore");
-  undo.disabled = !localStorage.getItem(snapshotKey2);
+  undo.disabled = !readSnapshot2();
   undo.onclick = async () => {
-    if (confirm("\u6062\u590D\u5230\u4E0A\u6B21\u5BFC\u5165\u524D\u7684\u672C\u673A\u5FEB\u7167\uFF1F\u5F53\u524D\u8BB0\u5F55\u5C06\u4FDD\u5B58\u4E3A\u65B0\u7684\u5FEB\u7167\u3002"))
-      await restore(prepare(JSON.parse(localStorage.getItem(snapshotKey2))));
+    const snap = readSnapshot2();
+    if (snap && confirm("\u6062\u590D\u5230\u4E0A\u6B21\u5BFC\u5165\u524D\u7684\u672C\u673A\u5FEB\u7167\uFF1F\u5F53\u524D\u8BB0\u5F55\u5C06\u4FDD\u5B58\u4E3A\u65B0\u7684\u5FEB\u7167\u3002")) await restore(snap);
+    else undo.disabled = !snap;
   };
   const copies = $("copies");
   const entries = Object.values(state2.versions);
@@ -1152,14 +1153,17 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
     stage.textContent = "\u5DF2\u79FB\u9664\u6240\u9009\u8D44\u6E90";
   };
   buttons[3].onclick = async () => {
-    if (active || !confirm("\u6E05\u9664\u79BB\u7EBF\u8D44\u6E90\uFF1F\u4E66\u623F\u8BB0\u5F55\u53CA\u5FEB\u7167\u4F1A\u4FDD\u7559\u3002")) return;
+    if (active || !confirm(
+      "\u6E05\u9664\u5168\u90E8\u79BB\u7EBF\u8D44\u6E90\uFF1F\n\u53EA\u5220\u9664\u79BB\u7EBF\u7F13\u5B58\uFF08\u4E66\u7C4D\u3001\u4E66\u9875\u3001\u6A21\u578B\u7B49\uFF09\u4E0E\u79BB\u7EBF\u6807\u8BB0\uFF1B\u7B14\u8BB0\u3001\u8349\u7A3F\u3001\u51B2\u7A81\u526F\u672C\u548C\u6062\u590D\u524D\u5FEB\u7167\u4F1A\u4FDD\u7559\u3002\n\u4E66\u623F\u4E2A\u4EBA\u6570\u636E\u8BF7\u5728\u300C\u6211\u7684\u4E66\u623F \u2192 \u6570\u636E\u4E0E\u9690\u79C1\u300D\u4E2D\u5355\u72EC\u5BFC\u51FA\u6216\u6E05\u9664\u3002"
+    ))
+      return;
     lock(true);
     pause.disabled = true;
     for (const name of await caches.keys()) if (name.startsWith("why1980-reader-")) await caches.delete(name);
     for (const k of Object.keys(localStorage))
       if (k.startsWith("why1980.offline-v")) localStorage.removeItem(k);
     await scan();
-    stage.textContent = "\u5DF2\u6E05\u9664\u79BB\u7EBF\u8D44\u6E90";
+    stage.textContent = "\u5DF2\u6E05\u9664\u79BB\u7EBF\u8D44\u6E90\uFF08\u4E66\u623F\u8BB0\u5F55\u4E0E\u5FEB\u7167\u4ECD\u4FDD\u7559\uFF0C\u53EF\u5728\u300C\u6570\u636E\u4E0E\u9690\u79C1\u300D\u4E2D\u6E05\u9664\uFF09";
   };
   async function install(verify) {
     if (active) return toast2("\u5DF2\u6709\u4EFB\u52A1\u5728\u8FD0\u884C");
@@ -1283,6 +1287,71 @@ async function offline({ modal: modal2, books: books2, cur: cur2, fmt: fmt2, toa
   buttons[1].onclick = () => install(true);
 }
 
+// src/privacy.js
+var APP_KEY = "why1980.v3";
+var GUARD_KEY = "why1980.guard";
+var TOKEN_FIELD = "resetToken";
+var SNAPSHOT_PREFIX = APP_KEY + ".snapshot.";
+var newToken = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+var isPersonalKey = (key2) => key2 === APP_KEY || key2.startsWith(APP_KEY + ".");
+function personalKeys(storage = localStorage) {
+  return Object.keys(storage).filter(isPersonalKey);
+}
+var parseObject = (raw) => {
+  try {
+    const obj = JSON.parse(raw);
+    return obj && typeof obj === "object" && !Array.isArray(obj) ? obj : null;
+  } catch {
+    return null;
+  }
+};
+var isDataKey = (key2) => key2.startsWith(APP_KEY + ".") && key2 !== APP_KEY + ".user";
+function initGuard(storage = localStorage) {
+  const existing = storage.getItem(GUARD_KEY);
+  const keys2 = Object.keys(storage).filter(isDataKey);
+  const dropped = [];
+  if (existing) {
+    for (const key2 of keys2) {
+      const obj = parseObject(storage.getItem(key2));
+      if (!obj) continue;
+      if (obj[TOKEN_FIELD] !== existing) {
+        storage.removeItem(key2);
+        dropped.push(key2);
+      }
+    }
+    return { token: existing, dropped, migrated: [] };
+  }
+  let token = "";
+  const objects = [];
+  for (const key2 of keys2) {
+    const obj = parseObject(storage.getItem(key2));
+    if (!obj) continue;
+    objects.push([key2, obj]);
+    if (!token && typeof obj[TOKEN_FIELD] === "string" && obj[TOKEN_FIELD]) token = obj[TOKEN_FIELD];
+  }
+  token = token || newToken();
+  const migrated = [];
+  for (const [key2, obj] of objects) {
+    obj[TOKEN_FIELD] = token;
+    storage.setItem(key2, JSON.stringify(obj));
+    migrated.push(key2);
+  }
+  storage.setItem(GUARD_KEY, token);
+  return { token, dropped, migrated };
+}
+function stripToken(value) {
+  if (!value || typeof value !== "object") return value;
+  const copy = structuredClone(value);
+  delete copy[TOKEN_FIELD];
+  return copy;
+}
+function clearPersonal(storage = localStorage) {
+  const token = newToken();
+  storage.setItem(GUARD_KEY, token);
+  for (const key2 of personalKeys(storage)) storage.removeItem(key2);
+  return token;
+}
+
 // src/app.js
 var $3 = (id) => document.getElementById(id);
 var esc = (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
@@ -1328,26 +1397,87 @@ var initial = () => ({
   time: 0
 });
 var storageKey = appKey + "." + user;
-var savedRecord = localStorage.getItem(storageKey);
 var snapshotKey = appKey + ".snapshot." + user;
+var { token: guard } = initGuard();
+var wiped = false;
 var readUser = (value) => prepare(value ? JSON.parse(value) : initial());
+var readRecord = () => {
+  const raw = localStorage.getItem(storageKey);
+  if (!raw) return null;
+  try {
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj === "object" && obj[TOKEN_FIELD] === guard) return obj;
+  } catch {
+  }
+  return null;
+};
+var savedRecord = (() => {
+  const rec = readRecord();
+  return rec ? JSON.stringify(rec) : null;
+})();
 var state = readUser(savedRecord);
+state[TOKEN_FIELD] = guard;
 var pref = { ...defaults, zoom: 100, ...state.settings };
 var previousPref = { ...pref };
+function guardAlive() {
+  return !wiped && localStorage.getItem(GUARD_KEY) === guard;
+}
+function stall() {
+  if (wiped) return false;
+  wiped = true;
+  clearTimeout(scrollTimer);
+  clearTimeout(toastTimer);
+  location.reload();
+  return false;
+}
+function ensureGuard() {
+  return guardAlive() ? true : stall();
+}
 function persist(next) {
+  if (!ensureGuard()) return false;
+  next[TOKEN_FIELD] = guard;
   const encoded = JSON.stringify(next);
   localStorage.setItem(storageKey, encoded);
   savedRecord = encoded;
+  return true;
 }
 function save() {
-  const remote = localStorage.getItem(storageKey);
+  if (!ensureGuard()) return false;
+  const remote = readRecord();
   for (const [key2, value] of Object.entries(pref))
     if (previousPref[key2] !== value && !(key2 === "layout" && temporaryPage)) state.settings[key2] = value;
-  commit(state, readUser(savedRecord), readUser(remote));
+  commit(state, readUser(savedRecord), readUser(remote ? JSON.stringify(remote) : null));
   if (!savedRecord) state.lastTime = 0;
-  persist(state);
+  if (!persist(state)) return false;
   previousPref = { ...pref };
+  return true;
 }
+function readSnapshot() {
+  if (!ensureGuard()) return null;
+  const raw = localStorage.getItem(snapshotKey);
+  if (!raw) return null;
+  try {
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj === "object" && obj[TOKEN_FIELD] === guard) return prepare(obj);
+  } catch {
+  }
+  localStorage.removeItem(snapshotKey);
+  return null;
+}
+function saveSnapshot() {
+  if (!ensureGuard()) return false;
+  try {
+    const obj = structuredClone(state);
+    obj[TOKEN_FIELD] = guard;
+    localStorage.setItem(snapshotKey, JSON.stringify(obj));
+    return true;
+  } catch {
+    return false;
+  }
+}
+window.addEventListener("storage", (ev) => {
+  if ((ev.key === null || ev.key === GUARD_KEY) && localStorage.getItem(GUARD_KEY) !== guard) stall();
+});
 var temporaryPage = false;
 var clips;
 var book;
@@ -2621,7 +2751,7 @@ function shelf() {
       "\u9605\u8BFB\u8DB3\u8FF9",
       ids(state.history).map((id) => link(byId.get(id), new Date(state.history[id]).toLocaleDateString()))
     ) + "<h3>\u6587\u4EF6\u4E0E\u5907\u4EFD</h3>" + flex(
-      btn("offline", "\u79BB\u7EBF\u7BA1\u7406") + btn("ebooks", "\u7535\u5B50\u4E66\u4E0B\u8F7D") + btn("sync", "\u6570\u636E\u5907\u4EFD") + btn("exportNotes", "\u5BFC\u51FA\u7B14\u8BB0")
+      btn("offline", "\u79BB\u7EBF\u7BA1\u7406") + btn("ebooks", "\u7535\u5B50\u4E66\u4E0B\u8F7D") + btn("sync", "\u6570\u636E\u5907\u4EFD") + btn("exportNotes", "\u5BFC\u51FA\u7B14\u8BB0") + btn("privacy", "\u6570\u636E\u4E0E\u9690\u79C1")
     )
   );
   $3("filterMemo").oninput = (ev) => {
@@ -2663,7 +2793,7 @@ function articleNote(key2 = "") {
 function about() {
   modal(
     "\u7248\u672C\u4E0E\u6838\u67E5\u8BF4\u660E \xB7 V9",
-    '<div class="hero"><h1>\u4E00\u4E5D\u516B\u3007 \xB7 \u9605\u8BFB\u5BA4</h1><p>\u5C11\u5E74\u513F\u7AE5\u51FA\u7248\u793E\u300A\u5341\u4E07\u4E2A\u4E3A\u4EC0\u4E48\u300B\u6B63\u7F16\u5341\u56DB\u518C \xB7 1992 \u5E74\u7EED\u7F16\u5341\u518C</p></div><p>\u5E95\u672C\u4E3A ' + external("https://github.com/woodywang/whybook-pdf", "woodywang/whybook-pdf \u626B\u63CF\u91CD\u6392\u672C") + "\uFF08\u672C\u4ED3\u5E93 PDF \u5B9E\u9645\u53D6\u81EA\u5176\u5206\u652F " + external("https://github.com/BokiYBB/whybook-pdf", "BokiYBB/whybook-pdf") + " \u63D0\u4EA4 b3f1389\uFF0C\u4E0E\u4E0A\u6E38\u4E00\u81F4\uFF09\u5168\u5957 " + books.length + " \u518C PDF\uFF0C\u5171 " + books.length + " \u518C\u3001" + book.length + " \u7BC7\u5168\u6587\uFF1B\u672C\u5730 PDF \u4E0E\u4E0A\u8FF0\u63D0\u4EA4\u9010\u5B57\u8282\u6821\u9A8C\u4E00\u81F4\u3002\u91CD\u6392\u672C\u7ECF\u91CD\u65B0\u6392\u7248\u548C\u63D2\u56FE\u91CD\u7ED8\uFF0C\u90E8\u5206\u7F3A\u5C11\u7248\u6743\u9875\uFF0C\u65E0\u6CD5\u9010\u518C\u786E\u5B9A\u5370\u6B21\u3002\u4E66\u9875\u6307\u91CD\u6392\u540E\u7684 PDF \u9875\u7801\uFF1B\u6B63\u6587\u3001\u63D2\u56FE\u4E0E\u4E66\u9875\u5747\u76F4\u63A5\u53D6\u81EA PDF\uFF0C\u5386\u53F2\u8868\u8FF0\u4FDD\u7559\u539F\u8C8C\u3002\u539F\u4E66\u6587\u5B57\u4E0E\u63D2\u56FE\u7248\u6743\u5F52\u539F\u6743\u5229\u4EBA\uFF1B\u672C\u9879\u76EE\u672A\u89C1\u516C\u5F00\u518D\u5206\u53D1\u6388\u6743\u6587\u4EF6\uFF0C\u516C\u5F00\u7531\u53D1\u5E03\u8005\u51B3\u5B9A\u5E76\u81EA\u62C5\u98CE\u9669\u3002</p><h3>\u672C\u6B21\u6784\u5EFA</h3><p>" + book.length + " \u7BC7\u5168\u6587\uFF0C" + coverage.authors + " \u7BC7\u8BC6\u522B\u5230\u7F72\u540D\uFF0C" + coverage.plates + " \u5E45\u539F\u6587\u63D2\u56FE\uFF0C" + coverage.links + " \u6761\u63A8\u8350\uFF0C" + coverage.terms.toLocaleString() + " \u4E2A\u6982\u5FF5\u3002" + coverage.compare + " \u7BC7\u5E26\u6765\u6E90\u4E3B\u9898\u5BF9\u7167\uFF0C\u53E6\u6709 " + coverage.progress + " \u7BC7\u6309\u5173\u952E\u8BCD\u5339\u914D\u7814\u7A76\u8FDB\u5C55\u3002\u516C\u5F0F\u3001\u8868\u683C\u3001\u751F\u50FB\u7B26\u53F7\u8BF7\u6838\u5BF9\u4E66\u9875\u3002</p><p>\u300C\u73B0\u4EE3\u89E3\u8BFB\u300D\u300C\u73B0\u4EE3\u8D44\u6599\u300D\u300C\u6982\u5FF5\u91CA\u4E49\u300D\u300C\u5BF9\u8BFB\u539F\u53E5\u300D\u7B49\u4E3A\u539F\u6709\u9644\u52A0\u8D44\u6599\uFF1A\u7814\u7A76\u8FDB\u5C55\u4E0E\u8D44\u6599\u5361\u94FE\u63A5\u5230\u76F8\u5E94\u673A\u6784\uFF1B\u672F\u8BED\u91CA\u4E49\u6309 " + external("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0") + " \u6765\u81EA" + external("https://huggingface.co/datasets/wikimedia/wikipedia", "\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1 2023-11 \u5FEB\u7167") + "\uFF0C\u7ECF\u8282\u9009\u3001\u7E41\u7B80\u8F6C\u6362\u3002\u8865\u5145\u8D44\u6599\u53EA\u89E3\u91CA\u76F8\u5E94\u4E3B\u9898\uFF0C\u672A\u9010\u7BC7\u4E13\u4E1A\u5BA1\u6821\uFF0C\u4E0D\u80FD\u66FF\u4EE3\u73B0\u884C\u4E13\u4E1A\u6307\u5F15\u3002</p><h3>\u8D44\u6599\u6765\u6E90</h3><p>\u6B63\u6587\u4E0E\u56FE\u50CF\u6765\u81EA\u968F\u9879\u76EE\u4FDD\u5B58\u7684 24 \u518C\u5E95\u672C PDF\u3002\u5B57\u4F53 " + external("OFL.txt", "\u971E\u9E5C\u6587\u6977") + "\uFF0C\u62FC\u97F3 " + external("pinyin-license.txt", "pinyin-pro") + "\u3002\u8BED\u4E49\u68C0\u7D22\u91C7\u7528 BGE-small-zh-v1.5\u3002" + external("credits.txt", "\u8F6F\u4EF6\u548C\u6A21\u578B\u8BB8\u53EF") + "</p>"
+    '<div class="hero"><h1>\u4E00\u4E5D\u516B\u3007 \xB7 \u9605\u8BFB\u5BA4</h1><p>\u5C11\u5E74\u513F\u7AE5\u51FA\u7248\u793E\u300A\u5341\u4E07\u4E2A\u4E3A\u4EC0\u4E48\u300B\u6B63\u7F16\u5341\u56DB\u518C \xB7 1992 \u5E74\u7EED\u7F16\u5341\u518C</p></div><p>\u5E95\u672C\u4E3A ' + external("https://github.com/woodywang/whybook-pdf", "woodywang/whybook-pdf \u626B\u63CF\u91CD\u6392\u672C") + "\uFF08\u672C\u4ED3\u5E93 PDF \u5B9E\u9645\u53D6\u81EA\u5176\u5206\u652F " + external("https://github.com/BokiYBB/whybook-pdf", "BokiYBB/whybook-pdf") + " \u63D0\u4EA4 b3f1389\uFF0C\u4E0E\u4E0A\u6E38\u4E00\u81F4\uFF09\u5168\u5957 " + books.length + " \u518C PDF\uFF0C\u5171 " + books.length + " \u518C\u3001" + book.length + " \u7BC7\u5168\u6587\uFF1B\u672C\u5730 PDF \u4E0E\u4E0A\u8FF0\u63D0\u4EA4\u9010\u5B57\u8282\u6821\u9A8C\u4E00\u81F4\u3002\u91CD\u6392\u672C\u7ECF\u91CD\u65B0\u6392\u7248\u548C\u63D2\u56FE\u91CD\u7ED8\uFF0C\u90E8\u5206\u7F3A\u5C11\u7248\u6743\u9875\uFF0C\u65E0\u6CD5\u9010\u518C\u786E\u5B9A\u5370\u6B21\u3002\u4E66\u9875\u6307\u91CD\u6392\u540E\u7684 PDF \u9875\u7801\uFF1B\u6B63\u6587\u3001\u63D2\u56FE\u4E0E\u4E66\u9875\u5747\u76F4\u63A5\u53D6\u81EA PDF\uFF0C\u5386\u53F2\u8868\u8FF0\u4FDD\u7559\u539F\u8C8C\u3002\u539F\u4E66\u6587\u5B57\u4E0E\u63D2\u56FE\u7248\u6743\u5F52\u539F\u6743\u5229\u4EBA\uFF1B\u672C\u9879\u76EE\u672A\u89C1\u516C\u5F00\u518D\u5206\u53D1\u6388\u6743\u6587\u4EF6\uFF0C\u516C\u5F00\u7531\u53D1\u5E03\u8005\u51B3\u5B9A\u5E76\u81EA\u62C5\u98CE\u9669\u3002</p><h3>\u672C\u6B21\u6784\u5EFA</h3><p>" + book.length + " \u7BC7\u5168\u6587\uFF0C" + coverage.authors + " \u7BC7\u8BC6\u522B\u5230\u7F72\u540D\uFF0C" + coverage.plates + " \u5E45\u539F\u6587\u63D2\u56FE\uFF0C" + coverage.links + " \u6761\u63A8\u8350\uFF0C" + coverage.terms.toLocaleString() + " \u4E2A\u6982\u5FF5\u3002" + coverage.compare + " \u7BC7\u5E26\u6765\u6E90\u4E3B\u9898\u5BF9\u7167\uFF0C\u53E6\u6709 " + coverage.progress + " \u7BC7\u6309\u5173\u952E\u8BCD\u5339\u914D\u7814\u7A76\u8FDB\u5C55\u3002\u516C\u5F0F\u3001\u8868\u683C\u3001\u751F\u50FB\u7B26\u53F7\u8BF7\u6838\u5BF9\u4E66\u9875\u3002</p><p>\u300C\u73B0\u4EE3\u89E3\u8BFB\u300D\u300C\u73B0\u4EE3\u8D44\u6599\u300D\u300C\u6982\u5FF5\u91CA\u4E49\u300D\u300C\u5BF9\u8BFB\u539F\u53E5\u300D\u7B49\u4E3A\u539F\u6709\u9644\u52A0\u8D44\u6599\uFF1A\u7814\u7A76\u8FDB\u5C55\u4E0E\u8D44\u6599\u5361\u94FE\u63A5\u5230\u76F8\u5E94\u673A\u6784\uFF1B\u672F\u8BED\u91CA\u4E49\u6309 " + external("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0") + " \u6765\u81EA" + external("https://huggingface.co/datasets/wikimedia/wikipedia", "\u4E2D\u6587\u7EF4\u57FA\u767E\u79D1 2023-11 \u5FEB\u7167") + "\uFF0C\u7ECF\u8282\u9009\u3001\u7E41\u7B80\u8F6C\u6362\u3002\u8865\u5145\u8D44\u6599\u53EA\u89E3\u91CA\u76F8\u5E94\u4E3B\u9898\uFF0C\u672A\u9010\u7BC7\u4E13\u4E1A\u5BA1\u6821\uFF0C\u4E0D\u80FD\u66FF\u4EE3\u73B0\u884C\u4E13\u4E1A\u6307\u5F15\u3002</p><h3>\u8D44\u6599\u6765\u6E90</h3><p>\u6B63\u6587\u4E0E\u56FE\u50CF\u6765\u81EA\u968F\u9879\u76EE\u4FDD\u5B58\u7684 24 \u518C\u5E95\u672C PDF\u3002\u5B57\u4F53 " + external("OFL.txt", "\u971E\u9E5C\u6587\u6977") + "\uFF0C\u62FC\u97F3 " + external("pinyin-license.txt", "pinyin-pro") + "\u3002\u8BED\u4E49\u68C0\u7D22\u91C7\u7528 BGE-small-zh-v1.5\u3002" + external("credits.txt", "\u8F6F\u4EF6\u548C\u6A21\u578B\u8BB8\u53EF") + "</p><h3>\u6570\u636E\u4E0E\u9690\u79C1</h3><p>\u4E66\u623F\u8BB0\u5F55\uFF08\u7B14\u8BB0\u3001\u8349\u7A3F\u3001\u52D8\u8BEF\u3001\u51B2\u7A81\u526F\u672C\u3001\u8BBE\u7F6E\u548C\u9605\u8BFB\u8BB0\u5F55\uFF09\u4E0E\u6062\u590D\u524D\u5FEB\u7167\u4EE5<b>\u660E\u6587</b>\u4FDD\u5B58\u5728\u672C\u6D4F\u89C8\u5668\u672C\u673A\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u4E0A\u4F20\uFF1B\u5171\u4EAB\u8BBE\u5907\u6216\u540C\u4E00\u7F51\u7AD9\u6E90\u4E0B\u7684\u5176\u4ED6\u9875\u9762\u53EF\u4EE5\u8BFB\u53D6\uFF0C\u9000\u51FA\u767B\u5F55\u4E0D\u4F1A\u6E05\u9664\u3002\u53EF\u5728\u300C\u6211\u7684\u4E66\u623F \u2192 \u6570\u636E\u4E0E\u9690\u79C1\u300D\u67E5\u770B\u3001\u5BFC\u51FA\u6216\u5355\u72EC\u6E05\u9664\u3002</p>"
   );
 }
 async function act(name, val = "", el = null) {
@@ -2873,6 +3003,15 @@ async function act(name, val = "", el = null) {
     case "exportNotes":
       exportNotes();
       break;
+    case "privacy":
+      privacy();
+      break;
+    case "exportAll":
+      exportPersonal();
+      break;
+    case "clearStudy":
+      clearStudy();
+      break;
     case "explain":
       ask(+val);
       break;
@@ -2929,11 +3068,12 @@ async function act(name, val = "", el = null) {
         save,
         toast,
         esc,
-        snapshotKey,
+        readSnapshot,
+        saveSnapshot,
         restore: (obj) => {
           if (!byId.has(obj.last)) throw Error("\u5907\u4EFD\u4E2D\u7684\u7EED\u8BFB\u4F4D\u7F6E\u65E0\u6548");
-          localStorage.setItem(snapshotKey, localStorage.getItem(storageKey));
-          persist(obj);
+          if (!saveSnapshot()) return;
+          if (!persist(obj)) return;
           state = obj;
           pref = { ...defaults, zoom: 100, ...obj.settings };
           previousPref = { ...pref };
@@ -3114,7 +3254,7 @@ async function init() {
     navigate();
   };
   window.addEventListener("pagehide", () => {
-    if (localStorage.getItem(storageKey)) remember();
+    if (localStorage.getItem(storageKey) && localStorage.getItem(GUARD_KEY) === guard) remember();
   });
   window.onscroll = () => {
     clearTimeout(scrollTimer);
@@ -3272,6 +3412,52 @@ function exportNotes() {
   a.download = "\u5341\u4E07\u4E2A\u4E3A\u4EC0\u4E48-\u7B14\u8BB0.md";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url2), 5e3);
+}
+function privacy() {
+  const count = (o) => Object.keys(o || {}).length;
+  const snapshots = personalKeys().filter((k) => k.startsWith(appKey + ".snapshot.")).length;
+  modal(
+    "\u6570\u636E\u4E0E\u9690\u79C1",
+    '<h3>\u4FDD\u5B58\u5728\u672C\u673A\u7684\u4E2A\u4EBA\u6570\u636E</h3><div class="panel"><strong>\u5F53\u524D\u4E66\u623F\uFF1A' + esc(user) + "</strong><p>\u7B14\u8BB0 " + count(state.memos) + " \u6761 \xB7 \u8349\u7A3F " + count(state.drafts) + " \u6761 \xB7 \u52D8\u8BEF " + count(state.errata) + " \u6761 \xB7 \u51B2\u7A81\u526F\u672C " + count(state.versions) + " \u4EFD \xB7 \u6062\u590D\u524D\u5FEB\u7167 " + snapshots + ' \u4EFD</p><p class="hint">\u53E6\u542B\u9605\u8BFB\u8BBE\u7F6E\u3001\u6536\u85CF\u3001\u751F\u5B57\u4E0E\u6982\u5FF5\u3001\u9605\u8BFB\u8DB3\u8FF9\u3001\u8FDB\u5EA6\u4E0E\u7EED\u8BFB\u4F4D\u7F6E\u3002</p></div><p>\u4E66\u623F\u8BB0\u5F55\u4E0E\u6062\u590D\u524D\u5FEB\u7167\u4EE5<b>\u660E\u6587 JSON</b>\u4FDD\u5B58\u5728\u6B64\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\uFF08localStorage\uFF0C\u952E\u540D\u4EE5 why1980.v3. \u5F00\u5934\uFF09\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u4E0A\u4F20\uFF0C\u9000\u51FA\u767B\u5F55\u4E0D\u4F1A\u6E05\u9664\u3002</p><p class="warm hint">\u5171\u4EAB\u8BBE\u5907\u4E0A\uFF0C\u6216\u540C\u4E00\u7F51\u7AD9\u6E90\uFF08\u540C\u4E00\u57DF\u540D\u4E0E\u7AEF\u53E3\uFF09\u4E0B\u7684\u5176\u4ED6\u9875\u9762\uFF0C\u90FD\u53EF\u4EE5\u8BFB\u53D6\u8FD9\u4E9B\u660E\u6587\u6570\u636E\u3002\u8BF7\u52FF\u5728\u5171\u4EAB\u8BBE\u5907\u4FDD\u5B58\u79C1\u4EBA\u5185\u5BB9\uFF1B\u7528\u5B8C\u540E\u8BF7\u5728\u4E0B\u65B9\u6E05\u9664\u3002</p><p class="hint">\u79BB\u7EBF\u4E0B\u8F7D\u7684\u4E66\u7C4D\u3001\u4E66\u9875\u3001\u6A21\u578B\u4E0E\u79BB\u7EBF\u6807\u8BB0\u4FDD\u5B58\u5728\u6D4F\u89C8\u5668 Cache Storage\uFF0C\u7531\u300C\u79BB\u7EBF\u7BA1\u7406 \u2192 \u6E05\u9664\u5168\u90E8\u79BB\u7EBF\u8D44\u6E90\u300D\u5355\u72EC\u6E05\u7406\uFF0C\u4E0D\u4F1A\u6E05\u9664\u8FD9\u91CC\u7684\u4E66\u623F\u6570\u636E\uFF1B\u6E05\u9664\u4E66\u623F\u4E5F\u4E0D\u4F1A\u5220\u9664\u79BB\u7EBF\u8D44\u6E90\u3002</p><h3>\u6E05\u9664\u524D\u5BFC\u51FA</h3>' + hint("\u6E05\u9664\u540E\u672C\u673A\u8BB0\u5F55\u4E0E\u5FEB\u7167\u65E0\u6CD5\u6062\u590D\u3002\u53EF\u5148\u5BFC\u51FA\u7B14\u8BB0\uFF0C\u6216\u5BFC\u51FA\u542B\u8349\u7A3F\u3001\u51B2\u7A81\u526F\u672C\u4E0E\u6062\u590D\u524D\u5FEB\u7167\u7684\u5168\u90E8\u4E2A\u4EBA\u6570\u636E\uFF08JSON \u4E3A\u660E\u6587\uFF0C\u8BF7\u81EA\u884C\u59A5\u5584\u4FDD\u7BA1\uFF09\uFF1B\u4E5F\u53EF\u4F7F\u7528\u52A0\u5BC6\u5907\u4EFD\u3002") + flex(
+      btn("exportNotes", "\u5BFC\u51FA\u7B14\u8BB0\uFF08Markdown\uFF09") + btn("exportAll", "\u5BFC\u51FA\u5168\u90E8\u4E2A\u4EBA\u6570\u636E\uFF08JSON\uFF0C\u660E\u6587\uFF09") + btn("sync", "\u6570\u636E\u5907\u4EFD\uFF08\u52A0\u5BC6\uFF09")
+    ) + "<h3>\u6E05\u9664\u6211\u7684\u4E66\u623F</h3>" + hint("\u6E05\u9664\u8303\u56F4\uFF1A\u5F53\u524D\u4E66\u623F\u540D\u3001\u4E66\u623F\u8BB0\u5F55\uFF08\u7B14\u8BB0\u3001\u8349\u7A3F\u3001\u52D8\u8BEF\u3001\u51B2\u7A81\u526F\u672C\u3001\u6536\u85CF\u3001\u8BBE\u7F6E\u4E0E\u9605\u8BFB\u8BB0\u5F55\uFF09\u53CA\u672C\u673A\u5168\u90E8\u6062\u590D\u524D\u5FEB\u7167\u3002\u79BB\u7EBF\u8D44\u6E90\u4E0E\u5176\u4ED6\u7F51\u7AD9/\u5E94\u7528\u7684\u6570\u636E\u4E0D\u53D7\u5F71\u54CD\u3002\u6E05\u9664\u540E\u9875\u9762\u91CD\u7F6E\uFF0C\u5176\u4ED6\u5DF2\u6253\u5F00\u7684\u672C\u9875\u6807\u7B7E\u4E5F\u4F1A\u5931\u6548\u5E76\u91CD\u7F6E\u3002") + btn("clearStudy", "\u6E05\u9664\u6211\u7684\u4E66\u623F\u2026", "", "main")
+  );
+}
+function exportPersonal() {
+  const snap = readSnapshot();
+  const data = {
+    format: "why1980-personal-export-v1",
+    exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    user,
+    state: stripToken(state),
+    snapshot: snap ? stripToken(snap) : null
+  };
+  const url2 = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url2;
+  a.download = "\u5341\u4E07\u4E2A\u4E3A\u4EC0\u4E48-\u4E2A\u4EBA\u6570\u636E-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url2), 5e3);
+}
+function clearStudy() {
+  if (!guardAlive()) {
+    stall();
+    return;
+  }
+  const snapshots = personalKeys().filter((k) => k.startsWith(appKey + ".snapshot.")).length;
+  if (!confirm(
+    "\u6E05\u9664\u672C\u673A\u5168\u90E8\u4E66\u623F\u6570\u636E\uFF1F\n\n\u5C06\u5220\u9664\uFF1A\u5F53\u524D\u4E66\u623F\u8BB0\u5F55\uFF08\u7B14\u8BB0\u3001\u8349\u7A3F\u3001\u52D8\u8BEF\u3001\u51B2\u7A81\u526F\u672C\u3001\u6536\u85CF\u3001\u8BBE\u7F6E\u4E0E\u9605\u8BFB\u8BB0\u5F55\uFF09\u4E0E\u672C\u673A\u5168\u90E8\u6062\u590D\u524D\u5FEB\u7167\uFF08" + snapshots + " \u4EFD\uFF09\u3002\n\u4E0D\u4F1A\u5220\u9664\uFF1A\u79BB\u7EBF\u4E0B\u8F7D\u7684\u4E66\u7C4D\u4E0E\u6A21\u578B\uFF0C\u4EE5\u53CA\u5176\u4ED6\u7F51\u7AD9/\u5E94\u7528\u7684\u6570\u636E\u3002\n\n\u6B64\u64CD\u4F5C\u4E0D\u53EF\u6062\u590D\u3002\u786E\u5B9A\u5DF2\u5BFC\u51FA\u9700\u8981\u4FDD\u7559\u7684\u5185\u5BB9\u5E76\u6E05\u9664\uFF1F"
+  ))
+    return;
+  if (!guardAlive()) {
+    stall();
+    return;
+  }
+  wiped = true;
+  clearTimeout(scrollTimer);
+  clearTimeout(toastTimer);
+  guard = clearPersonal();
+  location.reload();
 }
 function updateReadbar() {
   const body = $3("page"), rect = body.getBoundingClientRect();

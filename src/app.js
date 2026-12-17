@@ -3,6 +3,7 @@ import { prepare, commit } from './records.js'
 import { settingsSync } from './sync.js'
 import { graph, pan } from './graph.js'
 import { offline } from './offline.js'
+import { GUARD_KEY, TOKEN_FIELD, initGuard, personalKeys, clearPersonal, stripToken } from './privacy.js'
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
     String(s)
@@ -70,26 +71,85 @@ const initial = () => ({
   time: 0,
 })
 const storageKey = appKey + '.' + user
-let savedRecord = localStorage.getItem(storageKey)
 const snapshotKey = appKey + '.snapshot.' + user
+let { token: guard } = initGuard()
+let wiped = false
 const readUser = (value) => prepare(value ? JSON.parse(value) : initial())
-let state = readUser(savedRecord),
-  pref = { ...defaults, zoom: 100, ...state.settings }
+const readRecord = () => {
+  const raw = localStorage.getItem(storageKey)
+  if (!raw) return null
+  try {
+    const obj = JSON.parse(raw)
+    if (obj && typeof obj === 'object' && obj[TOKEN_FIELD] === guard) return obj
+  } catch {}
+  return null
+}
+let savedRecord = (() => {
+  const rec = readRecord()
+  return rec ? JSON.stringify(rec) : null
+})()
+let state = readUser(savedRecord)
+state[TOKEN_FIELD] = guard
+let pref = { ...defaults, zoom: 100, ...state.settings }
 let previousPref = { ...pref }
+function guardAlive() {
+  return !wiped && localStorage.getItem(GUARD_KEY) === guard
+}
+function stall() {
+  if (wiped) return false
+  wiped = true
+  clearTimeout(scrollTimer)
+  clearTimeout(toastTimer)
+  location.reload()
+  return false
+}
+function ensureGuard() {
+  return guardAlive() ? true : stall()
+}
 function persist(next) {
+  if (!ensureGuard()) return false
+  next[TOKEN_FIELD] = guard
   const encoded = JSON.stringify(next)
   localStorage.setItem(storageKey, encoded)
   savedRecord = encoded
+  return true
 }
 function save() {
-  const remote = localStorage.getItem(storageKey)
+  if (!ensureGuard()) return false
+  const remote = readRecord()
   for (const [key, value] of Object.entries(pref))
     if (previousPref[key] !== value && !(key === 'layout' && temporaryPage)) state.settings[key] = value
-  commit(state, readUser(savedRecord), readUser(remote))
+  commit(state, readUser(savedRecord), readUser(remote ? JSON.stringify(remote) : null))
   if (!savedRecord) state.lastTime = 0
-  persist(state)
+  if (!persist(state)) return false
   previousPref = { ...pref }
+  return true
 }
+function readSnapshot() {
+  if (!ensureGuard()) return null
+  const raw = localStorage.getItem(snapshotKey)
+  if (!raw) return null
+  try {
+    const obj = JSON.parse(raw)
+    if (obj && typeof obj === 'object' && obj[TOKEN_FIELD] === guard) return prepare(obj)
+  } catch {}
+  localStorage.removeItem(snapshotKey)
+  return null
+}
+function saveSnapshot() {
+  if (!ensureGuard()) return false
+  try {
+    const obj = structuredClone(state)
+    obj[TOKEN_FIELD] = guard
+    localStorage.setItem(snapshotKey, JSON.stringify(obj))
+    return true
+  } catch {
+    return false
+  }
+}
+window.addEventListener('storage', (ev) => {
+  if ((ev.key === null || ev.key === GUARD_KEY) && localStorage.getItem(GUARD_KEY) !== guard) stall()
+})
 let temporaryPage = false
 let clips,
   book,
@@ -2062,7 +2122,8 @@ function shelf() {
         btn('offline', '离线管理') +
           btn('ebooks', '电子书下载') +
           btn('sync', '数据备份') +
-          btn('exportNotes', '导出笔记'),
+          btn('exportNotes', '导出笔记') +
+          btn('privacy', '数据与隐私'),
       ),
   )
   $('filterMemo').oninput = (ev) => {
@@ -2159,7 +2220,8 @@ function about() {
       external('pinyin-license.txt', 'pinyin-pro') +
       '。语义检索采用 BGE-small-zh-v1.5。' +
       external('credits.txt', '软件和模型许可') +
-      '</p>',
+      '</p>' +
+      '<h3>数据与隐私</h3><p>书房记录（笔记、草稿、勘误、冲突副本、设置和阅读记录）与恢复前快照以<b>明文</b>保存在本浏览器本机，不会自动上传；共享设备或同一网站源下的其他页面可以读取，退出登录不会清除。可在「我的书房 → 数据与隐私」查看、导出或单独清除。</p>',
   )
 }
 
@@ -2374,6 +2436,15 @@ async function act(name, val = '', el = null) {
     case 'exportNotes':
       exportNotes()
       break
+    case 'privacy':
+      privacy()
+      break
+    case 'exportAll':
+      exportPersonal()
+      break
+    case 'clearStudy':
+      clearStudy()
+      break
     case 'explain':
       ask(+val)
       break
@@ -2435,11 +2506,12 @@ async function act(name, val = '', el = null) {
         save,
         toast,
         esc,
-        snapshotKey,
+        readSnapshot,
+        saveSnapshot,
         restore: (obj) => {
           if (!byId.has(obj.last)) throw Error('备份中的续读位置无效')
-          localStorage.setItem(snapshotKey, localStorage.getItem(storageKey))
-          persist(obj)
+          if (!saveSnapshot()) return
+          if (!persist(obj)) return
           state = obj
           pref = { ...defaults, zoom: 100, ...obj.settings }
           previousPref = { ...pref }
@@ -2643,7 +2715,7 @@ async function init() {
     navigate()
   }
   window.addEventListener('pagehide', () => {
-    if (localStorage.getItem(storageKey)) remember()
+    if (localStorage.getItem(storageKey) && localStorage.getItem(GUARD_KEY) === guard) remember()
   })
   window.onscroll = () => {
     clearTimeout(scrollTimer)
@@ -2858,6 +2930,80 @@ function exportNotes() {
   a.download = '十万个为什么-笔记.md'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 5000)
+}
+function privacy() {
+  const count = (o) => Object.keys(o || {}).length
+  const snapshots = personalKeys().filter((k) => k.startsWith(appKey + '.snapshot.')).length
+  modal(
+    '数据与隐私',
+    '<h3>保存在本机的个人数据</h3>' +
+      '<div class="panel"><strong>当前书房：' +
+      esc(user) +
+      '</strong><p>笔记 ' +
+      count(state.memos) +
+      ' 条 · 草稿 ' +
+      count(state.drafts) +
+      ' 条 · 勘误 ' +
+      count(state.errata) +
+      ' 条 · 冲突副本 ' +
+      count(state.versions) +
+      ' 份 · 恢复前快照 ' +
+      snapshots +
+      ' 份</p><p class="hint">另含阅读设置、收藏、生字与概念、阅读足迹、进度与续读位置。</p></div>' +
+      '<p>书房记录与恢复前快照以<b>明文 JSON</b>保存在此浏览器本地存储（localStorage，键名以 why1980.v3. 开头），不会自动上传，退出登录不会清除。</p>' +
+      '<p class="warm hint">共享设备上，或同一网站源（同一域名与端口）下的其他页面，都可以读取这些明文数据。请勿在共享设备保存私人内容；用完后请在下方清除。</p>' +
+      '<p class="hint">离线下载的书籍、书页、模型与离线标记保存在浏览器 Cache Storage，由「离线管理 → 清除全部离线资源」单独清理，不会清除这里的书房数据；清除书房也不会删除离线资源。</p>' +
+      '<h3>清除前导出</h3>' +
+      hint('清除后本机记录与快照无法恢复。可先导出笔记，或导出含草稿、冲突副本与恢复前快照的全部个人数据（JSON 为明文，请自行妥善保管）；也可使用加密备份。') +
+      flex(
+        btn('exportNotes', '导出笔记（Markdown）') +
+          btn('exportAll', '导出全部个人数据（JSON，明文）') +
+          btn('sync', '数据备份（加密）'),
+      ) +
+      '<h3>清除我的书房</h3>' +
+      hint('清除范围：当前书房名、书房记录（笔记、草稿、勘误、冲突副本、收藏、设置与阅读记录）及本机全部恢复前快照。离线资源与其他网站/应用的数据不受影响。清除后页面重置，其他已打开的本页标签也会失效并重置。') +
+      btn('clearStudy', '清除我的书房…', '', 'main'),
+  )
+}
+function exportPersonal() {
+  const snap = readSnapshot()
+  const data = {
+    format: 'why1980-personal-export-v1',
+    exportedAt: new Date().toISOString(),
+    user,
+    state: stripToken(state),
+    snapshot: snap ? stripToken(snap) : null,
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = '十万个为什么-个人数据-' + new Date().toISOString().slice(0, 10) + '.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
+}
+function clearStudy() {
+  if (!guardAlive()) {
+    stall()
+    return
+  }
+  const snapshots = personalKeys().filter((k) => k.startsWith(appKey + '.snapshot.')).length
+  if (
+    !confirm(
+      '清除本机全部书房数据？\n\n将删除：当前书房记录（笔记、草稿、勘误、冲突副本、收藏、设置与阅读记录）与本机全部恢复前快照（' +
+        snapshots +
+        ' 份）。\n不会删除：离线下载的书籍与模型，以及其他网站/应用的数据。\n\n此操作不可恢复。确定已导出需要保留的内容并清除？',
+    )
+  )
+    return
+  if (!guardAlive()) {
+    stall()
+    return
+  }
+  wiped = true
+  clearTimeout(scrollTimer)
+  clearTimeout(toastTimer)
+  guard = clearPersonal()
+  location.reload()
 }
 function updateReadbar() {
   const body = $('page'),
